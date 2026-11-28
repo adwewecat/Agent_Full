@@ -406,8 +406,8 @@ function AgentModel({
         </Html>
       )}
 
-      {/* 🗨️ BONG BÓNG SUY NGHĨ / HỘP THOẠI HÌNH CHỮ NHẬT (Chỉ hiển thị khi không có chat đang nói) */}
-      {(isSelected || isHovered || status === 'praying' || status === 'dodging') && !speechText && (
+      {/* 🗨️ BONG BÓNG SUY NGHĨ / HỘP THOẠI HÌNH CHỮ NHẬT (Ẩn khi đang di chuyển hoặc đang có chat nói) */}
+      {(isSelected || isHovered || status === 'praying' || status === 'dodging') && status !== 'moving' && !speechText && (
         <Html
           position={[0, isSeated ? 2.15 : 2.45, 0]}
           center

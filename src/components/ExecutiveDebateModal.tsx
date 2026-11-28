@@ -54,11 +54,11 @@ ${report.agentAnalyses.map((a) => `- **${a.agentName}** (${a.agentRoleLabel}): $
 
 ## 3. PHẢN BIỆN / ĐỒNG Ý & HƯỚNG BỔ SUNG:
 ${report.rebuttalsAndSupplements
-  .map(
-    (r) =>
-      `- **[${r.stance === 'rebuttal' ? 'PHẢN BIỆN' : 'ĐỒNG Ý'} — ${r.agentName}${r.targetAgent ? ` ➔ ${r.targetAgent}` : ''}]**: ${r.point}\n  - *Hướng bổ sung:* ${r.supplementDirection}`
-  )
-  .join('\n')}
+        .map(
+          (r) =>
+            `- **[${r.stance === 'rebuttal' ? 'PHẢN BIỆN' : 'ĐỒNG Ý'} — ${r.agentName}${r.targetAgent ? ` ➔ ${r.targetAgent}` : ''}]**: ${r.point}\n  - *Hướng bổ sung:* ${r.supplementDirection}`
+        )
+        .join('\n')}
 
 ## 4. KẾT LUẬN CUỐI CÙNG:
 ${report.finalConclusion}

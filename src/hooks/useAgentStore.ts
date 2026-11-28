@@ -401,8 +401,7 @@ export function useAgentStore() {
               currentStationId: null,
               pendingStationId: null,
               status: 'moving',
-              thoughtIcon: '🏃',
-              thoughtText: 'Đang di chuyển trên sàn...',
+              thoughtText: '',
               currentTask: `Di chuyển đến [${target[0].toFixed(1)}, ${target[2].toFixed(1)}]...`
             };
           }
