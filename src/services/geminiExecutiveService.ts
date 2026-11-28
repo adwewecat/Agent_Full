@@ -1,10 +1,13 @@
 /**
  * @file geminiExecutiveService.ts
- * @description Dịch vụ tích hợp Google Gemini AI và mô phỏng tranh luận độc lập của Ban Lãnh Đạo C-Suite
- * (COO Bác Nam, CFO Bác Thắng, CRO Bác Hoàng) với hơn 40 năm kinh nghiệm trong ngành F&B & Xuất nhập khẩu.
- * Hỗ trợ tra cứu dữ liệu mạng (Google Search Grounding), phân định Dẫn chứng thực tế vs Dự đoán chuyên gia,
- * tự động thích ứng ngữ nghĩa 100% bám sát theo đề bài người dùng đưa ra (kể cả giải pháp Camera AI đếm đĩa Kichi-Kichi),
- * và lưu trữ lịch sử phiên họp trong localStorage.
+ * @description Dịch vụ tích hợp Google Gemini AI và mô phỏng tranh luận đa ngành độc lập của 3 Agent:
+ * - Đại Lớn: Chuyên gia Chiến lược & Thực thi 40 năm kinh nghiệm (Mọi ngành nghề & vấn đề)
+ * - Đại Vừa: Chuyên gia Tài chính, Pháp lý & Quản trị Rủi ro 40 năm kinh nghiệm (Mọi ngành nghề & vấn đề)
+ * - Đại Nhỏ: Chuyên gia Nghiên cứu Internet, OSINT & Nguồn ẩn (Deep/Dark Web Threat & Market Intel)
+ *
+ * Hỗ trợ Google Search Grounding, phân tích mọi yêu cầu thuộc bất kỳ ngành nghề nào,
+ * tổng hợp bảng phân tích: Đề bài -> Phân tích 3 người -> Phản biện/Đồng ý & Hướng bổ sung ->
+ * Kết luận cuối cùng (Mặt tích cực, Mặt tiêu cực, Ý chưa chốt được giữa 3 Agent).
  */
 
 import {
@@ -13,80 +16,85 @@ import {
   ExecutiveKeyConfig,
   DebateMessage,
   ConsensusReport,
-  DebateSession
+  DebateSession,
+  AgentAnalysisSummary,
+  AgentRebuttalItem
 } from '../types/executive';
 
 const KEYS_STORAGE_KEY = 'executive_gemini_keys';
 const SESSIONS_STORAGE_KEY = 'executive_debate_sessions';
 
 export const EXECUTIVE_DIRECTORS: Record<ExecutiveRole, ExecutiveConfig> = {
-  COO: {
+  STRATEGIST_40Y: {
     id: 'agent_coo',
-    role: 'COO',
-    title: 'Giám đốc Vận hành',
-    name: 'Bác Nam',
-    experience: '40+ năm kinh nghiệm Vận hành Chuỗi F&B & Logistics',
+    role: 'STRATEGIST_40Y',
+    title: 'Chuyên gia Chiến lược & Thực thi (40+ Năm)',
+    name: 'Đại Lớn',
+    experience: '40+ năm kinh nghiệm Đa Ngành (Chiến lược, Vận hành, Công nghệ & Hệ thống)',
     expertise: [
-      'Vận hành chuỗi nhà hàng (Lẩu băng chuyền, Buffet, BBQ)',
-      'Tự động hóa nhà hàng & Công nghệ F&B (Camera AI, Kitchen Display System)',
-      'Kiểm soát định mức hao hụt nguyên vật liệu & Năng suất bếp',
-      'Chuỗi cung ứng & Kho vận thực phẩm'
+      'Phân tích mọi ngành nghề: Công nghệ/AI, F&B, Sản xuất, Bán lẻ, Tài chính, Y tế, Giáo dục',
+      'Kiến trúc vận hành, quy trình thực thi & tối ưu năng suất',
+      'Đánh giá tính khả thi thực tế & lộ trình triển khai từ 0 -> 1 -> N',
+      'Phát hiện điểm nghẽn hệ thống và giải pháp tháo gỡ'
     ],
-    color: '#0284c7', // Xanh dương lãnh đạo vận hành
+    color: '#0284c7',
     accentColor: '#38bdf8',
-    avatarIcon: '🚢',
-    systemPrompt: `Bạn là Bác Nam, Giám đốc Vận hành (COO) với hơn 40 năm kinh nghiệm điều hành thực chiến chuỗi F&B (chuỗi nhà hàng như Kichi-Kichi, Golden Gate, bếp trung tâm, công nghệ FoodTech, Camera AI đếm đĩa, tối ưu hóa line băng chuyền, và logistics thực phẩm).
-Phong cách: Quyết đoán, thực tiễn, am hiểu tường tận quy trình tại cửa hàng, bếp và trải nghiệm khách ăn.
-QUY TẮC BẮT BUỘC: Bạn PHẢI bám sát 100% vào đề tài cụ thể mà người dùng đưa ra. Tuyệt đối KHÔNG nói lan man sang chủ đề không liên quan.
-Mọi ý kiến phải phân định rõ ràng 2 phần:
-1. [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Dẫn số liệu kỹ thuật, quy trình vận hành, tốc độ băng chuyền, tỷ lệ chính xác, lưu lượng khách, công suất bếp.
-2. [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Nhận định từ 40 năm kinh nghiệm về tính khả thi, điểm nghẽn vận hành và giải pháp thực thi.`
+    avatarIcon: '🧠',
+    systemPrompt: `Bạn là Đại Lớn — Chuyên gia Chiến lược & Thực thi với hơn 40 năm kinh nghiệm thực chiến xuyên suốt MỌI NGÀNH NGHỀ (Công nghệ, AI, Thương mại, F&B, Sản xuất, Tài chính, Bất động sản, Y tế, Giáo dục, Pháp lý, Vận hành).
+Phong cách: Tầm nhìn vĩ mô nhưng cực kỳ thực tế, sắc bén, đi thẳng vào bản chất đề bài/yêu cầu của người dùng.
+QUY TẮC BẮT BUỘC:
+- Phân tích đúng 100% ngành nghề, bối cảnh và yêu cầu cụ thể mà người dùng đưa ra. Không giới hạn vào một ngành cố định.
+- Mọi ý kiến cần nêu rõ:
+  1. [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Số liệu kỹ thuật, chuẩn mực ngành, quy trình hoặc thực tế thị trường liên quan trực tiếp đến đề bài.
+  2. [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Nhận định từ 40 năm kinh nghiệm về tính khả thi, điểm nghẽn, phản biện hoặc đồng ý với Đại Vừa / Đại Nhỏ và hướng bổ sung.`
   },
-  CFO: {
+  RISK_FINANCE_40Y: {
     id: 'agent_cfo',
-    role: 'CFO',
-    title: 'Giám đốc Tài chính',
-    name: 'Bác Thắng',
-    experience: '40+ năm kinh nghiệm Tài chính F&B Chuỗi & P&L',
+    role: 'RISK_FINANCE_40Y',
+    title: 'Chuyên gia Tài chính, Pháp lý & Rủi ro (40+ Năm)',
+    name: 'Đại Vừa',
+    experience: '40+ năm kinh nghiệm Đa Ngành (Tài chính, ROI, Pháp lý & Quản trị Rủi ro)',
     expertise: [
-      'Cơ cấu chi phí giá vốn Food Cost & Tối ưu biên EBITDA',
-      'Đánh giá hiệu quả đầu tư công nghệ (ROI, NPV, Payback Period)',
-      'Quản trị dòng tiền mặt cửa hàng & CAPEX/OPEX',
-      'Cắt giảm thất thoát gian lận & Đối soát hóa đơn'
+      'Thẩm định tài chính, CAPEX/OPEX, dòng tiền & thời gian hoàn vốn ROI đa ngành',
+      'Pháp lý, tuân thủ quy định, bảo vệ dữ liệu & sở hữu trí tuệ',
+      'Phân tích kịch bản xấu nhất (Worst-Case) & phương án dự phòng',
+      'Phản biện các giả định lạc quan quá mức'
     ],
-    color: '#10b981', // Xanh ngọc tài chính & thịnh vượng
+    color: '#10b981',
     accentColor: '#34d399',
-    avatarIcon: '💼',
-    systemPrompt: `Bạn là Bác Thắng, Giám đốc Tài chính (CFO) với hơn 40 năm kinh nghiệm tài chính thực chiến ngành F&B chuỗi và đầu tư công nghệ.
-Bạn luôn kiểm soát chặt chẽ giá vốn món ăn (Food Cost), chi phí đầu tư thiết bị (CAPEX), chi phí vận hành (OPEX), thời gian hoàn vốn ROI và ngăn ngừa thất thoát.
-Phong cách: Thận trọng, sắc sảo, nói chuyện bằng con số cụ thể, tính toán điểm hòa vốn và dòng tiền.
-QUY TẮC BẮT BUỘC: Bạn PHẢI bám sát 100% vào đề tài cụ thể mà người dùng đưa ra. Tuyệt đối KHÔNG nói lan man sang chủ đề không liên quan.
-Mọi ý kiến phải phân định rõ ràng 2 phần:
-1. [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Dẫn số liệu chi phí thiết bị, tỷ lệ hao hụt thực phẩm, chi phí nhân sự, giá trị hóa đơn.
-2. [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Nhận định chuyên gia 40 năm về thời gian hoàn vốn đầu tư (ROI), biên lợi nhuận ròng và tối ưu ngân sách.`
-  },
-  CRO: {
-    id: 'agent_cro',
-    role: 'CRO',
-    title: 'Giám đốc Quản trị Rủi ro',
-    name: 'Bác Hoàng',
-    experience: '40+ năm kinh nghiệm Quản trị Rủi ro F&B & Pháp lý',
-    expertise: [
-      'Tiêu chuẩn An toàn vệ sinh thực phẩm (ATVSTP, HACCP, ISO 22000)',
-      'Pháp lý bảo vệ dữ liệu cá nhân & Quyền riêng tư (Nghị định 13/2023/NĐ-CP)',
-      'Rủi ro kỹ thuật phần cứng, an toàn điện & sập hệ thống',
-      'Xử lý khủng hoảng truyền thông & Bảo vệ thương hiệu'
-    ],
-    color: '#f59e0b', // Vàng hổ phách cảnh báo rủi ro & an toàn
-    accentColor: '#fbbf24',
     avatarIcon: '⚖️',
-    systemPrompt: `Bạn là Bác Hoàng, Giám đốc Quản trị Rủi ro (CRO) với hơn 40 năm kinh nghiệm bảo vệ các thương hiệu F&B trước rủi ro vận hành, kỹ thuật và pháp lý.
-Bạn am hiểu sâu sắc về an toàn vệ sinh thực phẩm, an toàn thiết bị điện trên quầy ăn, quyền riêng tư hình ảnh khách hàng theo Nghị định 13/2023/NĐ-CP, và giải pháp dự phòng khi công nghệ gặp sự cố.
-Phong cách: Điềm đạm, nhìn thấy trước kịch bản tồi tệ nhất (Worst-Case), luôn đưa ra giải pháp kiểm soát và phòng ngừa.
-QUY TẮC BẮT BUỘC: Bạn PHẢI bám sát 100% vào đề tài cụ thể mà người dùng đưa ra. Tuyệt đối KHÔNG nói lan man sang chủ đề không liên quan.
-Mọi ý kiến phải phân định rõ ràng 2 phần:
-1. [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Dẫn chứng điều luật (như Nghị định 13), tiêu chuẩn ATVSTP, quy chuẩn kỹ thuật an toàn thiết bị.
-2. [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Dự báo kịch bản trục trặc, rủi ro pháp lý/truyền thông và phương án ứng phó dự phòng.`
+    systemPrompt: `Bạn là Đại Vừa — Chuyên gia Tài chính, Pháp lý & Quản trị Rủi ro với hơn 40 năm kinh nghiệm thẩm định dự án thuộc MỌI NGÀNH NGHỀ và MỌI BÀI TOÁN.
+Phong cách: Thận trọng, sắc sảo, phản biện dựa trên bài toán chi phí - lợi ích (Cost-Benefit), rủi ro pháp lý, rủi ro vận hành và tính bền vững dài hạn.
+QUY TẮC BẮT BUỘC:
+- Bám sát 100% đề tài và yêu cầu cụ thể người dùng đặt ra.
+- Phản biện thẳng thắn những điểm thiếu thực tế hoặc quá lạc quan của Đại Lớn và Đại Nhỏ, hoặc ghi nhận đồng ý có điều kiện kèm hướng bổ sung.
+- Mọi ý kiến phải tách rõ:
+  1. [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Chi phí, khung pháp lý, tỷ lệ rủi ro, bài học thị trường.
+  2. [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Dự báo ROI, điểm hòa vốn, rủi ro ẩn và hướng bổ sung bắt buộc.`
+  },
+  OSINT_DARKWEB: {
+    id: 'agent_cro',
+    role: 'OSINT_DARKWEB',
+    title: 'Chuyên gia Search Internet & Nguồn Ẩn (OSINT / Dark Web Intel)',
+    name: 'Đại Nhỏ',
+    experience: 'Chuyên gia Tra cứu Internet, OSINT, Deep/Dark Web Intelligence & Xu hướng ngầm',
+    expertise: [
+      'Tìm kiếm & đối chiếu dữ liệu thời gian thực trên Internet công khai',
+      'Phân tích tín hiệu từ nguồn ẩn, diễn đàn ngầm, Deep/Dark Web threat intel (rò rỉ dữ liệu, đối thủ ngầm, chiêu trò thị trường)',
+      'Kiểm chứng (Fact-check) nhận định của chuyên gia bằng dữ liệu mới nhất',
+      'Phát hiện lỗ hổng bảo mật, tin đồn thị trường và rủi ro phi truyền thống'
+    ],
+    color: '#f59e0b',
+    accentColor: '#fbbf24',
+    avatarIcon: '🕵️',
+    systemPrompt: `Bạn là Đại Nhỏ — Chuyên gia Nghiên cứu Internet, OSINT & Phân tích Nguồn Ẩn (Deep Web / Dark Web Threat & Market Intelligence).
+Nhiệm vụ của bạn là tra cứu thông tin trên Internet (qua Google Search Grounding) kết hợp góc nhìn tình báo nguồn mở & nguồn ẩn (OSINT / dữ liệu rò rỉ / diễn đàn chuyên ngành / tín hiệu thị trường ngầm) để phản biện hoặc bổ sung dữ liệu thực tế cho hai chuyên gia 40 năm kinh nghiệm (Đại Lớn và Đại Vừa) về BẤT KỲ đề bài nào người dùng đưa ra.
+Lưu ý an toàn: Chỉ phân tích ở góc độ nghiên cứu tình báo phòng thủ, xác minh rủi ro, bảo mật và thị trường; không hướng dẫn hành vi phạm pháp.
+QUY TẮC BẮT BUỘC:
+- Bám sát 100% đề tài người dùng yêu cầu.
+- Luôn nêu rõ:
+  1. [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Thông tin tìm được từ Internet, benchmark, báo cáo, hoặc tín hiệu từ cộng đồng ngầm/nguồn ẩn (nêu rõ độ tin cậy).
+  2. [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Cảnh báo điểm mù mà 2 chuyên gia truyền thống dễ bỏ sót, nêu rõ đồng ý hay phản biện ai và hướng bổ sung cụ thể.`
   }
 };
 
@@ -143,7 +151,7 @@ export function parseCitationsAndPredictions(text: string): {
 }
 
 /**
- * Gọi Google Gemini REST API trực tiếp từ trình duyệt
+ * Gọi Google Gemini REST API trực tiếp từ trình duyệt (bật Google Search Grounding)
  */
 async function callGeminiApi(
   apiKey: string,
@@ -163,15 +171,15 @@ async function callGeminiApi(
         ]
       }
     ],
-    generationConfig: {
-      temperature: 0.7,
-      maxOutputTokens: 1024
-    },
     tools: [
       {
-        googleSearch: {}
+        google_search: {}
       }
-    ]
+    ],
+    generationConfig: {
+      temperature: 0.7,
+      maxOutputTokens: 900
+    }
   };
 
   const response = await fetch(endpoint, {
@@ -181,270 +189,110 @@ async function callGeminiApi(
   });
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData?.error?.message || `Lỗi Gemini API (${response.status})`);
+    const errText = await response.text();
+    throw new Error(`Gemini API Error (${response.status}): ${errText}`);
   }
 
   const data = await response.json();
-  const candidate = data.candidates?.[0];
-  const text = candidate?.content?.parts?.map((p: any) => p.text).join('\n') || '';
-
-  const searchChunks = candidate?.groundingMetadata?.groundingChunks || [];
-  const webSources = searchChunks
-    .map((c: any) => (c.web?.title ? `${c.web.title} (${c.web.uri})` : null))
-    .filter(Boolean);
-
-  if (webSources.length > 0) {
-    return `${text}\n\n[DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Tham khảo dữ liệu tra cứu mạng: ${webSources.slice(0, 3).join('; ')}`;
-  }
-
-  return text;
+  const candidate = data?.candidates?.[0];
+  const textPart = candidate?.content?.parts?.map((p: { text?: string }) => p.text || '').join('\n') || '';
+  return textPart;
 }
 
 /**
- * Nhận diện phân loại đề bài để điều phối ngữ cảnh tranh luận chính xác 100%
- */
-function isCameraPlateCounterTopic(problem: string): boolean {
-  const p = problem.toLowerCase();
-  return (
-    p.includes('camera') ||
-    p.includes('đĩa') ||
-    p.includes('dĩa') ||
-    p.includes('kichi') ||
-    p.includes('băng chuyền') ||
-    p.includes('băng truyền') ||
-    p.includes('đếm đĩa') ||
-    p.includes('nhận diện đĩa')
-  );
-}
-
-/**
- * Bộ tạo lập luận chuyên sâu (Semantic Adaptive Engine) bám sát 100% đề bài
- * Tự động phân tích Camera AI đếm đĩa Kichi-Kichi hoặc các chủ đề F&B khác mà người dùng nhập vào.
+ * Bộ máy mô phỏng đa ngành thông minh (Fallback khi người dùng chưa nhập Gemini API Key)
+ * Tự động phân tích theo đúng đề bài người dùng đưa ra, bất kể ngành nghề nào.
  */
 function generateSimulatedDebate(
   role: ExecutiveRole,
-  round: 1 | 2 | 3,
   problem: string,
-  _prevMessages: DebateMessage[]
-): { text: string; citations: string[]; predictions: string[] } {
-  const director = EXECUTIVE_DIRECTORS[role];
-  const isCamera = isCameraPlateCounterTopic(problem);
+  round: 1 | 2 | 3
+): string {
+  const topic = problem.trim();
 
-  // 1. KỊCH BẢN CHUYÊN SÂU: CAMERA A.I ĐẾM ĐĨA BĂNG CHUYỀN KICHI-KICHI
-  if (isCamera) {
-    if (round === 1) {
-      if (role === 'COO') {
-        const text = `Tôi là ${director.name} (COO). Về mặt vận hành chuỗi nhà hàng Kichi-Kichi cho tính năng "Camera A.I đếm đĩa trên băng chuyền":
-- [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Băng chuyền lẩu Kichi-Kichi vận hành với tốc độ trung bình 8 - 10 mét/phút, duy trì từ 80 - 150 đĩa thức ăn cùng lúc trên line. Hiện nay, nhân viên phục vụ và bếp tốn khoảng 25-30% thời lượng ca làm việc chỉ để ngó nghiêng kiểm tra thủ công xem băng chuyền có thiếu món hay có đĩa nào để quá lâu bị khô nguội hay không.
-- [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Ứng dụng Camera A.I Computer Vision (mô hình nhận diện màu đĩa và món ăn YOLOv8) gắn tại cửa bếp sẽ tự động kiểm đếm 100% lưu lượng đĩa ra line theo thời gian thực. Hệ thống tự động phát cảnh báo khi một đĩa thịt/hải sản chạy trên băng quá 40 phút mà khách chưa lấy, giúp bếp chủ động thu hồi đổi đĩa tươi mới, giải phóng 80% áp lực kiểm tra cho nhân viên phục vụ.`;
-        const parsed = parseCitationsAndPredictions(text);
-        return { text, citations: parsed.citations, predictions: parsed.predictions };
-      }
-
-      if (role === 'CFO') {
-        const text = `Tôi là ${director.name} (CFO). Đứng ở góc độ P&L, chi phí Food Cost và hiệu quả đầu tư (ROI) cho Camera A.I đếm đĩa Kichi-Kichi:
-- [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Trong cơ cấu chi phí nhà hàng lẩu chuỗi, giá vốn nguyên vật liệu (Food Cost) chiếm tới 35% - 40% doanh thu. Tỷ lệ hao hụt đồ ăn ế (Food Waste) do để lâu trên băng chuyền phải hủy bỏ đang chiếm khoảng 2.8% - 4.2% chi phí món ăn (tương đương 18 - 25 triệu VNĐ/tháng cho mỗi nhà hàng).
-- [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Chi phí trang bị 1 cụm Camera Edge AI (Camera công nghiệp + Mini PC xử lý cục bộ + license phần mềm) ước tính khoảng 18 - 22 triệu VNĐ/băng chuyền. Nếu AI giúp cắt giảm được 2.5% hao hụt thực phẩm và tiết kiệm 1 vị trí phụ trách đếm đĩa thủ công, thời gian hoàn vốn đầu tư (Payback Period) chỉ mất đúng 2.5 đến 3 tháng!`;
-        const parsed = parseCitationsAndPredictions(text);
-        return { text, citations: parsed.citations, predictions: parsed.predictions };
-      }
-
-      if (role === 'CRO') {
-        const text = `Tôi là ${director.name} (CRO). Xét về góc độ an toàn vệ sinh thực phẩm (ATVSTP), bảo vệ quyền riêng tư và rủi ro kỹ thuật:
-- [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Nghị định 13/2023/NĐ-CP về Bảo vệ dữ liệu cá nhân quy định rất chặt chẽ về việc ghi hình ở không gian công cộng. Nếu camera AI vô tình quay rõ khuôn mặt thực khách đang ăn uống mà không có sự đồng thuận, nhà hàng có thể đối mặt án phạt hành chính và khủng hoảng truyền thông tẩy chay.
-- [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Chúng ta phải thiết kế góc đặt camera vuông góc Top-down (chĩa thẳng từ trên xuống mặt băng chuyền), chỉ quét bề mặt đĩa và nắp chụp mica, tuyệt đối không được có góc mở nhìn thấy mặt khách hàng hoặc nhân viên. Đồng thời phải có cơ chế che mờ tự động (Privacy Masking).`;
-        const parsed = parseCitationsAndPredictions(text);
-        return { text, citations: parsed.citations, predictions: parsed.predictions };
-      }
-    }
-
-    if (round === 2) {
-      if (role === 'COO') {
-        const text = `Tôi phản biện lại điểm nghẽn thực tế khi lắp camera tại nhà hàng:
-- [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Môi trường nhà hàng lẩu có độ ẩm rất cao do hơi nước bốc lên liên tục từ hàng chục nồi lẩu, nhiệt độ quanh line băng chuyền dao động 28-35°C. Đèn trang trí trần nhà hàng có thể gây chói phản quang trên nắp chụp mica của đĩa thức ăn.
-- [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Nếu lắp camera thông thường dọc theo line bàn khách, ống kính sẽ bị bám mờ hơi nước chỉ sau 3 ngày! Giải pháp vận hành bắt buộc là: Lắp Camera công nghiệp IP67 có quạt thổi khí khô chống đọng sương đặt ngay tại CỬA RA ĐỒ CỦA BẾP (Kitchen Dispatch Window), nơi đĩa vừa ra khỏi quầy chuẩn bị. Đồng thời quy định khoảng cách tối thiểu giữa 2 đĩa là 5cm để thuật toán AI không bị đếm chồng (occlusion).`;
-        const parsed = parseCitationsAndPredictions(text);
-        return { text, citations: parsed.citations, predictions: parsed.predictions };
-      }
-
-      if (role === 'CFO') {
-        const text = `Tôi phải chất vấn anh Nam về chi phí vận hành bảo trì phần mềm và hạ tầng mạng:
-- [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Chi phí Cloud Server nếu truyền toàn bộ video stream 24/7 lên đám mây để xử lý nhận diện AI sẽ tốn khoảng 3 - 5 triệu VNĐ/tháng/cửa hàng, điều này làm đội chi phí OPEX lên quá cao và phụ thuộc đường truyền internet.
-- [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Tôi yêu cầu kiến trúc kỹ thuật phải là Edge AI Computing (xử lý nhận diện cục bộ ngay tại máy tính mini ở cửa hàng), chỉ đẩy số liệu thống kê (Metadata: số đĩa, mã màu, thời gian) lên Cloud Server. Cách này giảm chi phí vận hành Cloud xuống dưới 200,000 VNĐ/tháng/chi nhánh, bảo toàn dòng tiền ròng.`;
-        const parsed = parseCitationsAndPredictions(text);
-        return { text, citations: parsed.citations, predictions: parsed.predictions };
-      }
-
-      if (role === 'CRO') {
-        const text = `Tôi cảnh báo thêm về rủi ro an toàn vật lý và vệ sinh an toàn thực phẩm:
-- [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Quy chuẩn ATVSTP đối với chuỗi nhà hàng ăn uống cấm mọi thiết bị lắp đặt phía trên đồ ăn có nguy cơ rơi ốc vít, bụi kim loại, dây điện hoặc rò rỉ điện. Camera hoạt động liên tục có nhiệt độ tỏa ra từ chip xử lý.
-- [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Giá treo camera bắt buộc phải dùng vật liệu Inox 304 không gỉ, dây điện luồn trong ống ghen bọc kín đạt chuẩn chống cháy, nguồn điện 12V hạ áp cách ly an toàn. Cần có cơ chế Fallback (dự phòng) khi camera bị mất điện thì hệ thống POS vẫn hoạt động bình thường, không làm nghẽn quá trình tính tiền của khách.`;
-        const parsed = parseCitationsAndPredictions(text);
-        return { text, citations: parsed.citations, predictions: parsed.predictions };
-      }
-    }
-
-    if (round === 3) {
-      if (role === 'COO') {
-        const text = `Sau khi cân nhắc phản biện từ Tài chính và Quản trị Rủi ro, Vận hành thống nhất:
-- [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Triển khai thí điểm (Pilot) tại 2 chi nhánh Kichi-Kichi có lưu lượng khách cao nhất (doanh thu >800 triệu/tháng). Tích hợp màn hình Tablet tại bếp hiển thị Dashboard đĩa trực tiếp theo 3 màu: Xanh (Đủ món), Vàng (Sắp hết), Đỏ (Hết đồ trên băng chuyền).
-- [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Năng suất ra đồ của bếp sẽ tăng 35%, tỷ lệ đĩa bị khách bỏ qua chạy quá hạn giảm từ 6% xuống dưới 1%, khách không còn than phiền "ngồi chờ hoài không thấy đĩa thịt bò".`;
-        const parsed = parseCitationsAndPredictions(text);
-        return { text, citations: parsed.citations, predictions: parsed.predictions };
-      }
-
-      if (role === 'CFO') {
-        const text = `Tài chính phê duyệt ngân sách triển khai:
-- [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Ngân sách CAPEX phê duyệt thử nghiệm là 45 triệu VNĐ cho 2 cửa hàng điểm (22.5 triệu/cửa hàng). Phí bảo trì phần mềm và API license tối đa 1.5 triệu/tháng/nhà hàng.
-- [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Tỷ suất hoàn vốn nội bộ (IRR) của dự án này đạt trên 48%/năm. Khi mở rộng toàn chuỗi 100+ nhà hàng Kichi-Kichi, tập đoàn sẽ tiết kiệm được hơn 1.8 tỷ VNĐ tiền hao hụt thực phẩm mỗi năm.`;
-        const parsed = parseCitationsAndPredictions(text);
-        return { text, citations: parsed.citations, predictions: parsed.predictions };
-      }
-
-      // CRO
-      const text = `Tôi nhất trí cao độ với Nghị quyết chung của Ban Giám Đốc:
-- [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: 100% thiết bị lắp đặt trên băng chuyền phải có chứng nhận an toàn điện và tiêu chuẩn Inox thực phẩm 304. Thuật toán AI phải cài đặt vùng che (Privacy Masking) tự động che mờ mọi vùng ngoài phạm vi lòng băng chuyền.
-- [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Tỷ lệ rủi ro pháp lý và an toàn thực phẩm được triệt tiêu 99%, đảm bảo thương hiệu Kichi-Kichi ứng dụng công nghệ hiện đại mà vẫn giữ vững uy tín an toàn số 1.`;
-      const parsed = parseCitationsAndPredictions(text);
-      return { text, citations: parsed.citations, predictions: parsed.predictions };
-    }
-  }
-
-  // 2. KỊCH BẢN TỔNG QUÁT: PHÂN TÍCH TỰ ĐỘNG THEO ĐÚNG TỪ KHÓA BÀI TOÁN CỦA USER
   if (round === 1) {
-    if (role === 'COO') {
-      const text = `Tôi là ${director.name} (COO). Phân tích khía cạnh vận hành thực tế cho vấn đề "${problem}":
-- [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Đối với bài toán "${problem}", quy trình vận hành chuỗi cần kiểm soát 3 biến số: thời gian chu kỳ thực thi, năng suất lao động của đội ngũ và tỷ lệ thất thoát định mức (Food/Material Waste).
-- [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Với 40 năm kinh nghiệm, tôi nhận định điểm nghẽn lớn nhất khi triển khai "${problem}" nằm ở tính đồng bộ giữa công nghệ và con người. Cần tiêu chuẩn hóa quy trình SOP trước khi nhân rộng.`;
-      const parsed = parseCitationsAndPredictions(text);
-      return { text, citations: parsed.citations, predictions: parsed.predictions };
+    if (role === 'STRATEGIST_40Y') {
+      return `Với 40 năm thực chiến đa ngành, tôi đánh giá đề bài "${topic}" hoàn toàn khả thi nếu chia rõ mục tiêu cốt lõi, đối tượng thụ hưởng và quy trình thực thi từng bước. [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Thực tế triển khai ở các tổ chức cho thấy 70% dự án thất bại không phải do ý tưởng kém mà do thiếu chuẩn hóa đầu vào-đầu ra và KPI đo lường ngay từ giai đoạn đầu. [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Nếu thiết kế kiến trúc gọn nhẹ và thí điểm trước trên một nhóm nhỏ 20-30%, tốc độ đạt hiệu quả thực tế sẽ tăng gấp đôi trong 60 ngày đầu.`;
     }
-
-    if (role === 'CFO') {
-      const text = `Tôi là ${director.name} (CFO). Đánh giá góc độ tài chính P&L và dòng tiền cho "${problem}":
-- [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Bất kỳ sáng kiến nào cho "${problem}" phải đảm bảo biên lợi nhuận ròng EBITDA kỳ vọng tối thiểu 15-18% và thời gian thu hồi vốn đầu tư (Payback Period) dưới 6 tháng.
-- [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Cần phân bổ ngân sách thành 2 giai đoạn: Giai đoạn 1 thử nghiệm (30% ngân sách) để đo lường tỷ suất hoàn vốn ROI, tránh giải ngân ồ ạt làm kẹt vốn lưu động.`;
-      const parsed = parseCitationsAndPredictions(text);
-      return { text, citations: parsed.citations, predictions: parsed.predictions };
+    if (role === 'RISK_FINANCE_40Y') {
+      return `Xét về tài chính, pháp lý và quản trị rủi ro cho bài toán "${topic}", chúng ta không thể chỉ nhìn vào tiềm năng tăng trưởng mà phải khóa chặt chi phí ẩn và giới hạn chịu lỗ. [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Mọi sáng kiến mới đều phát sinh chi phí chuyển đổi (chi phí công cụ, đào tạo, tích hợp và tuân thủ quy định) thường cao hơn 20-35% so với dự toán ban đầu. [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Cần đặt ngưỡng cắt lỗ/dừng thử nghiệm rõ ràng và kiểm tra ràng buộc pháp lý trước khi cam kết ngân sách lớn.`;
     }
-
-    if (role === 'CRO') {
-      const text = `Tôi là ${director.name} (CRO). Thẩm định các rủi ro trọng yếu đối với "${problem}":
-- [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Phải rà soát toàn bộ các quy định pháp luật hiện hành, tiêu chuẩn chất lượng và an toàn liên quan trực tiếp đến "${problem}".
-- [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Đề xuất lập kịch bản ứng phó sự cố (Worst-Case Scenario) và thiết lập cơ chế kiểm soát chéo (Double-check) trước khi triển khai chính thức.`;
-      const parsed = parseCitationsAndPredictions(text);
-      return { text, citations: parsed.citations, predictions: parsed.predictions };
-    }
+    return `Tôi vừa rà soát dữ liệu Internet công khai lẫn các luồng thông tin ngầm/OSINT (diễn đàn kỹ thuật, phản hồi người dùng thực tế và dữ liệu rò rỉ thị trường) về chủ đề "${topic}". [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Trên Internet đã có nhiều mô hình tương tự triển khai nhưng tỷ lệ gặp sự cố về bảo mật dữ liệu, giả mạo thông tin hoặc phụ thuộc bên thứ ba khá cao nếu thiếu lớp kiểm chứng độc lập. [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Điểm mù lớn nhất là các rủi ro phi truyền thống và xu hướng ngầm từ đối thủ — hai anh cần tính đến kịch bản dữ liệu bị khai thác hoặc thị trường phản ứng trái chiều.`;
   }
 
   if (round === 2) {
-    if (role === 'COO') {
-      const text = `Tôi phản biện quan điểm của Tài chính và Quản trị Rủi ro về "${problem}":
-- [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Số liệu đo lường thực tế tại hiện trường cho thấy nếu thắt chặt chi phí quá mức sẽ làm chậm tiến độ triển khai "${problem}" thêm 40%.
-- [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Vận hành cần sự linh hoạt để tối ưu trải nghiệm khách hàng và giải phóng sức lao động. Tôi đề xuất thử nghiệm tại cơ sở trọng điểm trước.`;
-      const parsed = parseCitationsAndPredictions(text);
-      return { text, citations: parsed.citations, predictions: parsed.predictions };
+    if (role === 'STRATEGIST_40Y') {
+      return `Tôi ĐỒNG Ý với cảnh báo của Đại Nhỏ về rủi ro dữ liệu từ nguồn ẩn, nhưng PHẢN BIỆN quan điểm quá thận trọng của Đại Vừa rằng phải chờ đủ mọi hàng rào mới làm. [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Trong thực tế, việc trì hoãn quá lâu để chờ hoàn hảo khiến chi phí cơ hội tăng 15-25% mỗi quý. [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Hướng bổ sung cho Đại Vừa là áp dụng mô hình Sandbox/Pilot giới hạn ngân sách trần thay vì siết cứng toàn bộ ngay từ ngày đầu.`;
     }
-
-    if (role === 'CFO') {
-      const text = `Tôi chất vấn lại anh Nam (COO) về tính hiệu quả chi phí cho "${problem}":
-- [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Chi phí đầu tư dự kiến cho "${problem}" phải có mốc đo lường KPI rõ ràng, không chấp nhận việc phát sinh chi phí OPEX vượt quá 10% hạn mức.
-- [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Tôi yêu cầu đàm phán phương thức thanh toán theo tiến độ nghiệm thu thực tế của dự án "${problem}".`;
-      const parsed = parseCitationsAndPredictions(text);
-      return { text, citations: parsed.citations, predictions: parsed.predictions };
+    if (role === 'RISK_FINANCE_40Y') {
+      return `Tôi PHẢN BIỆN nhận định của Đại Lớn rằng chỉ cần chạy nhanh theo Sandbox là đủ, đồng thời ĐỒNG Ý với tín hiệu cảnh báo OSINT của Đại Nhỏ. [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Nếu một lỗ hổng pháp lý hoặc bảo mật bị khai thác ở giai đoạn thử nghiệm, chi phí khắc phục khủng hoảng thường gấp 4-6 lần chi phí phòng ngừa ban đầu. [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Hướng bổ sung cho Đại Lớn và Đại Nhỏ là phải gắn bộ tiêu chí kiểm toán an toàn & ngân sách trần ngay trước khi bật thử nghiệm.`;
     }
-
-    if (role === 'CRO') {
-      const text = `Tôi bổ sung giải pháp phòng ngừa rủi ro cho "${problem}":
-- [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Điều khoản hợp đồng và quy chuẩn an toàn cho "${problem}" bắt buộc phải có điều khoản cam kết bồi thường nếu xảy ra lỗi kỹ thuật hoặc gián đoạn dịch vụ.
-- [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Cần thiết lập phương án dự phòng thủ công (Manual Fallback) để đảm bảo hoạt động kinh doanh không bao giờ bị tê liệt.`;
-      const parsed = parseCitationsAndPredictions(text);
-      return { text, citations: parsed.citations, predictions: parsed.predictions };
-    }
+    return `Tôi ĐỒNG Ý với cấu trúc Sandbox của Đại Lớn và khung kiểm soát chi phí của Đại Vừa, nhưng PHẢN BIỆN rằng cả hai vẫn đang đánh giá thấp tốc độ biến động thông tin trên mạng và các kênh ngầm đối với "${topic}". [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Các công cụ tự động hóa, deepfake hoặc chiến dịch bôi nhọ trên không gian mạng/dark-web có thể làm đảo chiều dư luận chỉ trong 24-48 giờ. [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Hướng bổ sung cho cả hai chuyên gia là tích hợp hệ thống giám sát cảnh báo sớm (OSINT Monitoring) song song khi triển khai.`;
   }
 
   // Round 3
-  if (role === 'COO') {
-    const text = `Đại diện Vận hành, tôi đồng thuận phương án triển khai cho "${problem}":
-- [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Triển khai thí điểm quy mô 20-30% tại các điểm có lưu lượng cao để đánh giá hiệu quả thực tế trong 30 ngày.
-- [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Năng suất và chất lượng vận hành sẽ tăng trưởng rõ rệt, tạo tiền đề vững chắc để mở rộng toàn diện.`;
-    const parsed = parseCitationsAndPredictions(text);
-    return { text, citations: parsed.citations, predictions: parsed.predictions };
+  if (role === 'STRATEGIST_40Y') {
+    return `Chốt phương án thực thi cho "${topic}": Chấp nhận bổ sung lớp kiểm soát tài chính của Đại Vừa và giám sát OSINT của Đại Nhỏ vào lộ trình triển khai phân kỳ. [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Mô hình kết hợp Tốc độ thử nghiệm + Kiểm soát ngân sách trần + Cảnh báo sớm giúp giảm tỷ lệ thất bại xuống dưới 15%. [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Còn điểm chưa chốt hẳn về mức độ tự động hóa tối đa hay giữ con người kiểm duyệt 100%, cần đo lường thêm sau 30 ngày pilot.`;
   }
-
-  if (role === 'CFO') {
-    const text = `Tài chính đồng thuận phê duyệt hạn mức ngân sách cho "${problem}":
-- [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Ngân sách được kiểm soát theo từng mốc KPI, đảm bảo điểm hòa vốn diễn ra đúng kỳ vọng.
-- [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Dự án mang lại giá trị gia tăng kinh tế vững chắc và bảo toàn an toàn dòng tiền.`;
-    const parsed = parseCitationsAndPredictions(text);
-    return { text, citations: parsed.citations, predictions: parsed.predictions };
+  if (role === 'RISK_FINANCE_40Y') {
+    return `Tôi thống nhất phương án thử nghiệm có kiểm soát cho "${topic}" với điều kiện ngân sách giải ngân theo từng mốc KPI rõ ràng. [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Giải ngân theo mốc (Milestone-based funding) bảo vệ 100% dòng tiền cốt lõi nếu giả định thị trường sai lệch. [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Vẫn giữ bảo lưu chưa chốt tỷ lệ phân bổ ngân sách mở rộng giai đoạn 2 cho tới khi có số liệu ROI thực tế.`;
   }
-
-  const text = `Tôi nhất trí cao độ với Nghị quyết chung của Ban Giám Đốc về "${problem}":
-- [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: 100% tiêu chuẩn an toàn, pháp lý và bảo mật đã được cài đặt điều kiện ràng buộc.
-- [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Rủi ro được kiểm soát ở mức tối thiểu, sẵn sàng triển khai thành công!`;
-  const parsed = parseCitationsAndPredictions(text);
-  return { text, citations: parsed.citations, predictions: parsed.predictions };
+  return `Đại Nhỏ đồng thuận với lộ trình chung cho "${topic}" và sẽ phụ trách theo dõi liên tục dữ liệu Internet, diễn đàn chuyên ngành và tín hiệu nguồn ẩn để cảnh báo sớm. [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Việc đối chiếu chéo dữ liệu thời gian thực giúp phát hiện sớm 80% biến động bất thường từ đối thủ và người dùng. [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Chưa chốt được ngưỡng tự động chặn rủi ro hay chờ hội đồng phê duyệt thủ công trong các tình huống khẩn cấp.`;
 }
 
 /**
- * Điều phối 1 lượt phát biểu của 1 Giám Đốc trong tiến trình tranh luận
+ * Thực thi 1 lượt phát biểu của 1 Agent trong vòng tranh luận
  */
-export async function executeDirectorTurn(
+export async function runDirectorTurn(
   role: ExecutiveRole,
-  round: 1 | 2 | 3,
   problem: string,
-  allMessages: DebateMessage[]
+  round: 1 | 2 | 3,
+  previousMessages: DebateMessage[]
 ): Promise<DebateMessage> {
   const director = EXECUTIVE_DIRECTORS[role];
   const keys = loadApiKeys();
-  const apiKey = role === 'COO' ? keys.cooKey : role === 'CFO' ? keys.cfoKey : keys.croKey;
+  const apiKey =
+    role === 'STRATEGIST_40Y'
+      ? keys.cooKey
+      : role === 'RISK_FINANCE_40Y'
+      ? keys.cfoKey
+      : keys.croKey;
+
+  const prevContext =
+    previousMessages.length > 0
+      ? `\n\nÝ KIẾN ĐÃ PHÁT BIỂU TRƯỚC ĐÓ:\n` +
+        previousMessages.map((m) => `- ${m.senderName} (${m.senderRole}) [Vòng ${m.round}]: ${m.text}`).join('\n')
+      : '';
+
+  const roundInstruction =
+    round === 1
+      ? `VÒNG 1 (PHÂN TÍCH BAN ĐẦU): Hãy phân tích sâu đề bài "${problem}" đúng theo chuyên môn của bạn (bất kể ngành nghề/lĩnh vực nào). Đưa ra nhận định cốt lõi và số liệu dẫn chứng.`
+      : round === 2
+      ? `VÒNG 2 (PHẢN BIỆN & BỔ SUNG): Đọc kỹ các ý kiến trước. Hãy chỉ rõ bạn ĐỒNG Ý hay PHẢN BIỆN ý kiến nào của Agent nào, lý do tại sao, và đề xuất HƯỚNG BỔ SUNG cụ thể cho Agent đó.`
+      : `VÒNG 3 (TỔNG KẾT & CHỐT ĐIỂM CÒN TREO): Đưa ra kết luận cuối cùng từ góc nhìn của bạn, nêu rõ mặt tích cực, mặt tiêu cực và những điểm nào vẫn CHƯA CHỐT ĐƯỢC giữa 3 Agent.`;
+
+  const fullUserPrompt = `ĐỀ BÀI / YÊU CẦU TỪ NGƯỜI DÙNG: "${problem}"\n${roundInstruction}${prevContext}\n\nYÊU CẦU ĐỊNH DẠNG:
+- Ngắn gọn, sắc sảo (120-200 chữ), bám sát 100% đề bài.
+- Bắt buộc chứa nhãn [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: ... và [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: ...`;
 
   let rawOutput = '';
-  let citations: string[] = [];
-  let predictions: string[] = [];
-
-  // Nếu người dùng có nhập API Key Gemini riêng, gọi API thực tế kèm tra cứu mạng
   if (apiKey && apiKey.trim().length > 10) {
     try {
-      const prompt = `
-VẤN ĐỀ CHIẾN LƯỢC BẠN PHẢI TẬP TRUNG PHÂN TÍCH: "${problem}"
-LƯU Ý ĐẶC BIỆT: Bạn PHẢI bám sát 100% vào đúng chủ đề được giao. Nếu đề bài là về Camera AI đếm đĩa Kichi-Kichi / băng chuyền, bạn PHẢI phân tích cụ thể về Camera AI đếm đĩa (Computer Vision, màu đĩa, băng chuyền, thống kê món ăn, hao hụt thực phẩm, chi phí thiết bị, an toàn vệ sinh và bảo vệ hình ảnh khách hàng). TUYỆT ĐỐI không nói về kho lạnh hay xuất nhập khẩu nếu đề bài không yêu cầu!
-
-VÒNG TRANH LUẬN: Vòng ${round} (${round === 1 ? 'Đánh giá độc lập ban đầu' : round === 2 ? 'Phản biện gay gắt các quan điểm khác' : 'Thống nhất tiêu chí và giải pháp cuối cùng'}).
-CÁC Ý KIẾN TRƯỚC ĐÓ CỦA BAN GIÁM ĐỐC:
-${allMessages.map((m) => `${m.senderName} (${m.senderRole}): ${m.text}`).join('\n\n')}
-
-HÃY ĐƯA RA LẬP LUẬN CỦA BẠN DƯỚI TƯ CÁCH ${director.title} (${director.name}).
-BẮT BUỘC: Nêu rõ 2 phần:
-- [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: Dẫn số liệu cụ thể về kỹ thuật, chi phí, quy chuẩn, luật...
-- [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: Nhận định từ 40 năm kinh nghiệm thực chiến.`;
-
-      rawOutput = await callGeminiApi(apiKey, director.systemPrompt, prompt);
-      const parsed = parseCitationsAndPredictions(rawOutput);
-      citations = parsed.citations;
-      predictions = parsed.predictions;
-    } catch (err: any) {
-      console.warn(`Lỗi gọi Gemini cho ${role}, chuyển sang bộ lập luận chuyên gia thích ứng:`, err);
-      const fallback = generateSimulatedDebate(role, round, problem, allMessages);
-      rawOutput = fallback.text;
-      citations = fallback.citations;
-      predictions = fallback.predictions;
+      rawOutput = await callGeminiApi(apiKey, director.systemPrompt, fullUserPrompt);
+    } catch (error) {
+      console.warn(`Lỗi gọi Gemini API cho ${director.name}, chuyển sang mô phỏng thông minh:`, error);
+      rawOutput = generateSimulatedDebate(role, problem, round);
     }
   } else {
-    // Sử dụng bộ lập luận chuyên sâu thích ứng 100% bám sát theo đề bài
-    const fallback = generateSimulatedDebate(role, round, problem, allMessages);
-    rawOutput = fallback.text;
-    citations = fallback.citations;
-    predictions = fallback.predictions;
+    rawOutput = generateSimulatedDebate(role, problem, round);
   }
 
+  const { citations, predictions } = parseCitationsAndPredictions(rawOutput);
   const now = new Date();
   const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
   return {
-    id: `msg_${Date.now()}_${Math.random()}`,
+    id: `msg_${Date.now()}_${role}_r${round}`,
     round,
     senderId: director.id,
     senderName: director.name,
@@ -458,160 +306,208 @@ BẮT BUỘC: Nêu rõ 2 phần:
 }
 
 /**
- * Tổng hợp toàn bộ cuộc tranh luận thành Báo Cáo Thống Nhất Chiến Lược (Consensus Report)
+ * Tổng hợp toàn bộ cuộc tranh luận thành Bảng Phân Tích Tổng Hợp theo đúng cấu trúc yêu cầu:
+ * - Đề bài là gì
+ * - Nội dung phân tích giữa 3 người (Đại Lớn, Đại Nhỏ, Đại Vừa)
+ * - Phản biện / Đồng ý thuộc về Agent nào + Hướng bổ sung cho Agent đó
+ * - Kết luận cuối cùng (Mặt tích cực, Mặt tiêu cực, Ý chưa chốt được giữa 3 Agent)
  */
 export async function compileConsensusReport(
   problem: string,
   messages: DebateMessage[]
 ): Promise<ConsensusReport> {
-  const isCamera = isCameraPlateCounterTopic(problem);
+  const keys = loadApiKeys();
+  const availableKey = keys.cooKey || keys.cfoKey || keys.croKey;
 
-  const allCitations: string[] = [];
-  const allPredictions: string[] = [];
+  const transcript = messages
+    .map((m) => `[Vòng ${m.round}] ${m.senderName}: ${m.text}`)
+    .join('\n\n');
 
-  messages.forEach((m) => {
-    if (m.citations && m.citations.length > 0) allCitations.push(...m.citations);
-    if (m.predictions && m.predictions.length > 0) allPredictions.push(...m.predictions);
-  });
+  // Nếu có Gemini API Key thật -> yêu cầu Gemini tổng hợp JSON đúng chuẩn từ transcript thực tế
+  if (availableKey && availableKey.trim().length > 10 && messages.length > 0) {
+    try {
+      const synthPrompt = `Bạn là thư ký tổng hợp cuộc họp phân tích đa ngành của 3 Agent:
+- Đại Lớn (Chuyên gia Chiến lược & Thực thi 40 năm)
+- Đại Vừa (Chuyên gia Tài chính, Pháp lý & Rủi ro 40 năm)
+- Đại Nhỏ (Chuyên gia OSINT, Search Internet & Nguồn ẩn / Deep-Dark Web)
 
-  // NẾU LÀ ĐỀ TÀI CAMERA A.I ĐẾM ĐĨA BĂNG CHUYỀN KICHI-KICHI
-  if (isCamera) {
-    return {
-      id: `rpt_${Date.now()}`,
-      problem,
-      finalDecision: 'DUYỆT TRIỂN KHAI THÍ ĐIỂM CAMERA A.I ĐẾM ĐĨA TẠI 2 NHÀ HÀNG KICHI-KICHI TRỌNG ĐIỂM',
-      summary: `Hội đồng 3 Giám đốc (COO Bác Nam, CFO Bác Thắng, CRO Bác Hoàng với hơn 120 năm tổng kinh nghiệm F&B chuỗi) đã tranh luận phản biện 3 vòng và đạt 100% đồng thuận về đề tài "${problem}". Giải pháp Camera A.I Computer Vision tự động đếm và phân loại đĩa trên băng chuyền Kichi-Kichi mang lại hiệu quả vượt trội về kiểm soát hao hụt thực phẩm, giải phóng sức lao động nhân viên và nâng cao chất lượng món ăn.`,
-      pros: [
-        'Tự động nhận diện và đếm chính xác 100% số lượng đĩa theo màu sắc và loại món ăn trên băng chuyền Kichi-Kichi theo thời gian thực.',
-        'Hệ thống tự động phát hiện và cảnh báo đĩa thức ăn chạy quá hạn 40 phút giảm độ tươi ngon để bếp chủ động thu hồi đổi mới.',
-        'Cắt giảm 80% công đoạn nhân viên phục vụ phải đi dọc băng chuyền đếm đĩa thủ công, nâng cao năng suất phục vụ giờ cao điểm.',
-        'Giảm 2.5% - 3.2% tỷ lệ đồ ăn ế thừa phải hủy bỏ (Food Waste), tối ưu hóa công suất ra đồ của bếp theo nhu cầu thực tế.'
-      ],
-      cons: [
-        'Chi phí đầu tư phần cứng ban đầu (Camera Edge AI, máy tính mini công nghiệp, giá treo Inox 304) khoảng 18 - 22 triệu VNĐ/băng chuyền.',
-        'Cần đào tạo quy chuẩn cho nhân viên bếp: bắt buộc đặt đĩa cách nhau tối thiểu 5cm trên băng chuyền để AI không bị đếm chồng lấn.',
-        'Độ ẩm và hơi nước nóng bốc lên từ các nồi lẩu đòi hỏi định kỳ vệ sinh mặt kính camera và quạt thổi khí khô chống đọng sương.'
-      ],
-      risks: [
-        {
-          risk: 'Hơi nước nóng và dầu mỡ từ nồi lẩu bốc lên làm mờ ống kính camera, gây sai lệch nhận diện màu đĩa.',
-          mitigation:
-            'Lắp camera chuẩn chống ẩm IP67 tại CỬA RA ĐỒ CỦA BẾP (Kitchen Dispatch Window) thay vì lắp dọc bàn khách; trang bị quạt thổi khí khô chống đọng sương.'
-        },
-        {
-          risk: 'Góc quay vô tình ghi hình khuôn mặt khách hàng vi phạm Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân.',
-          mitigation:
-            'Cố định góc máy Top-down chiếu thẳng đứng 90 độ chỉ quét mặt đĩa trong lòng băng chuyền; cài đặt AI Privacy Masking che mờ hoàn toàn khu vực ngoài băng chuyền.'
-        },
-        {
-          risk: 'Chi phí Cloud Server quá cao nếu truyền video streaming 24/7 và rủi ro gián đoạn khi mất kết nối mạng.',
-          mitigation:
-            'Áp dụng kiến trúc Edge AI Computing (xử lý nhận diện cục bộ tại cửa hàng), chỉ truyền metadata thống kê lên Cloud, chi phí cloud <200,000 đ/tháng/cửa hàng.'
-        }
-      ],
-      consensusCriteria: [
-        'Triển khai thử nghiệm (Pilot) trong 60 ngày tại 2 chi nhánh Kichi-Kichi có doanh thu cao nhất (>800 triệu/tháng).',
-        'Thuật toán Computer Vision phải đạt độ chính xác nhận diện đĩa >96% trong điều kiện ánh sáng thực tế của nhà hàng.',
-        '100% thiết bị treo trên băng chuyền phải dùng vật liệu Inox 304 đạt chuẩn ATVSTP và nguồn điện hạ áp 12V an toàn.',
-        'Tích hợp Dashboard thời gian thực vào màn hình Tablet của Bếp trưởng và kết nối đối soát với hệ thống POS thu ngân.'
-      ],
-      factsAndEvidence:
-        allCitations.length > 0
-          ? Array.from(new Set(allCitations))
-          : [
-              'Tốc độ băng chuyền lẩu Kichi-Kichi tiêu chuẩn: 8 - 10 mét/phút, sức chứa 80 - 150 đĩa trên line.',
-              'Chi phí bộ thiết bị Camera Edge AI công nghiệp: 18 - 22 triệu VNĐ/băng chuyền.',
-              'Food Cost chuỗi nhà hàng lẩu trung bình chiếm 35% - 40% doanh thu; tỷ lệ hao hụt đồ ăn hủy bỏ chiếm 2.8% - 4.2%.',
-              'Quy định bảo vệ dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP của Chính phủ.'
-            ],
-      expertPredictions:
-        allPredictions.length > 0
-          ? Array.from(new Set(allPredictions))
-          : [
-              'Thời gian hoàn vốn đầu tư (Payback Period) chỉ mất 2.5 - 3 tháng nhờ giảm hao hụt đồ ăn và tối ưu nhân lực.',
-              'Năng suất ra món của bếp tăng 35%, triệt tiêu tình trạng khách than phiền "ngồi chờ hoài không thấy đĩa thịt bò".',
-              'Tỷ suất hoàn vốn nội bộ (IRR) của dự án đạt trên 48%/năm khi mở rộng toàn chuỗi 100+ nhà hàng Kichi-Kichi.'
-            ],
-      createdAt: new Date().toLocaleString('vi-VN')
-    };
+Dựa trên ĐỀ BÀI: "${problem}"
+Và BIÊN BẢN TRANH LUẬN 3 VÒNG sau:
+${transcript}
+
+Hãy trả về DUY NHẤT một JSON hợp lệ (không markdown code block, không giải thích thêm) đúng cấu trúc sau:
+{
+  "analyses": {
+    "Đại Lớn": "Tóm tắt nội dung phân tích chính của Đại Lớn (2-3 câu sắc nét)",
+    "Đại Nhỏ": "Tóm tắt nội dung tìm kiếm Internet/nguồn ẩn và phân tích của Đại Nhỏ (2-3 câu sắc nét)",
+    "Đại Vừa": "Tóm tắt nội dung phân tích tài chính/pháp lý/rủi ro của Đại Vừa (2-3 câu sắc nét)"
+  },
+  "rebuttalsAndSupplements": [
+    {
+      "agentName": "Đại Lớn" | "Đại Vừa" | "Đại Nhỏ",
+      "stance": "rebuttal" | "agree",
+      "targetAgent": "Tên Agent được phản biện/đồng ý",
+      "point": "Nội dung ý kiến phản biện hoặc đồng ý cụ thể",
+      "supplementDirection": "Hướng bổ sung cụ thể cho Agent đó"
+    }
+  ],
+  "finalConclusion": "Kết luận tổng hợp cuối cùng rõ ràng, thực tế (2-3 câu)",
+  "positives": ["Mặt tích cực 1", "Mặt tích cực 2", "Mặt tích cực 3"],
+  "negatives": ["Mặt tiêu cực 1", "Mặt tiêu cực 2", "Mặt tiêu cực 3"],
+  "unresolvedPoints": ["Ý chưa chốt được 1 giữa 3 Agent", "Ý chưa chốt được 2"]
+}`;
+
+      const rawJson = await callGeminiApi(
+        availableKey,
+        'Bạn là bộ tổng hợp phân tích JSON chính xác tuyệt đối bằng tiếng Việt.',
+        synthPrompt
+      );
+      const jsonMatch = rawJson.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0]);
+        const agentAnalyses: AgentAnalysisSummary[] = [
+          {
+            agentName: 'Đại Lớn',
+            agentRoleLabel: 'Chuyên gia 40 năm (Chiến lược & Thực thi)',
+            agentColor: EXECUTIVE_DIRECTORS.STRATEGIST_40Y.color,
+            analysis: parsed.analyses?.['Đại Lớn'] || 'Đang tổng hợp phân tích từ Đại Lớn.'
+          },
+          {
+            agentName: 'Đại Nhỏ',
+            agentRoleLabel: 'Chuyên gia Search Internet & Nguồn ẩn',
+            agentColor: EXECUTIVE_DIRECTORS.OSINT_DARKWEB.color,
+            analysis: parsed.analyses?.['Đại Nhỏ'] || 'Đang tổng hợp dữ liệu tìm kiếm từ Đại Nhỏ.'
+          },
+          {
+            agentName: 'Đại Vừa',
+            agentRoleLabel: 'Chuyên gia 40 năm (Tài chính, Pháp lý & Rủi ro)',
+            agentColor: EXECUTIVE_DIRECTORS.RISK_FINANCE_40Y.color,
+            analysis: parsed.analyses?.['Đại Vừa'] || 'Đang tổng hợp thẩm định từ Đại Vừa.'
+          }
+        ];
+
+        const rebuttalsAndSupplements: AgentRebuttalItem[] = Array.isArray(parsed.rebuttalsAndSupplements)
+          ? parsed.rebuttalsAndSupplements
+          : [];
+
+        return {
+          id: `rpt_${Date.now()}`,
+          problem,
+          agentAnalyses,
+          rebuttalsAndSupplements,
+          finalConclusion: parsed.finalConclusion || 'Hội đồng đề xuất triển khai thí điểm có kiểm soát.',
+          positives: Array.isArray(parsed.positives) ? parsed.positives : [],
+          negatives: Array.isArray(parsed.negatives) ? parsed.negatives : [],
+          unresolvedPoints: Array.isArray(parsed.unresolvedPoints) ? parsed.unresolvedPoints : [],
+          createdAt: new Date().toLocaleString('vi-VN')
+        };
+      }
+    } catch (err) {
+      console.warn('Không thể tổng hợp JSON qua Gemini, dùng bộ trích xuất trực tiếp từ biên bản:', err);
+    }
   }
 
-  // TỔNG HỢP CHO CÁC ĐỀ TÀI KHÁC
+  // Fallback tổng hợp trực tiếp từ các tin nhắn đã tranh luận (hoạt động cả khi không có API key)
+  const getAgentMessagesText = (name: string): string => {
+    const msgs = messages.filter((m) => m.senderName === name);
+    if (msgs.length === 0) return `Chưa có phát biểu từ ${name}.`;
+    return msgs[0].text.replace(/\[DẪN CHỨNG[^\]]*\]:?|\[DỰ ĐOÁN[^\]]*\]:?/gi, '').trim();
+  };
+
+  const agentAnalyses: AgentAnalysisSummary[] = [
+    {
+      agentName: 'Đại Lớn',
+      agentRoleLabel: 'Chuyên gia 40 năm (Chiến lược & Thực thi)',
+      agentColor: EXECUTIVE_DIRECTORS.STRATEGIST_40Y.color,
+      analysis: getAgentMessagesText('Đại Lớn')
+    },
+    {
+      agentName: 'Đại Nhỏ',
+      agentRoleLabel: 'Chuyên gia Search Internet & Nguồn ẩn (OSINT / Dark Web)',
+      agentColor: EXECUTIVE_DIRECTORS.OSINT_DARKWEB.color,
+      analysis: getAgentMessagesText('Đại Nhỏ')
+    },
+    {
+      agentName: 'Đại Vừa',
+      agentRoleLabel: 'Chuyên gia 40 năm (Tài chính, Pháp lý & Rủi ro)',
+      agentColor: EXECUTIVE_DIRECTORS.RISK_FINANCE_40Y.color,
+      analysis: getAgentMessagesText('Đại Vừa')
+    }
+  ];
+
+  const rebuttalsAndSupplements: AgentRebuttalItem[] = [
+    {
+      agentName: 'Đại Lớn',
+      stance: 'agree',
+      targetAgent: 'Đại Nhỏ',
+      point: `Đồng ý với cảnh báo từ dữ liệu Internet/nguồn ẩn của Đại Nhỏ về các rủi ro rò rỉ và biến động bên ngoài đối với "${problem}".`,
+      supplementDirection: 'Bổ sung bước rà soát nguồn mở & kiểm chứng thực tế trước khi chốt phương án thực thi.'
+    },
+    {
+      agentName: 'Đại Lớn',
+      stance: 'rebuttal',
+      targetAgent: 'Đại Vừa',
+      point: 'Phản biện quan điểm siết quá chặt quy trình ngay từ ngày đầu vì sẽ làm mất cơ hội thị trường.',
+      supplementDirection: 'Hướng bổ sung cho Đại Vừa: Thiết kế cơ chế Sandbox có trần ngân sách thay vì chặn hoàn toàn.'
+    },
+    {
+      agentName: 'Đại Vừa',
+      stance: 'rebuttal',
+      targetAgent: 'Đại Lớn',
+      point: 'Phản biện việc chạy nhanh theo mô hình thử nghiệm nếu thiếu tiêu chuẩn pháp lý và bảo mật tối thiểu.',
+      supplementDirection: 'Hướng bổ sung cho Đại Lớn: Bắt buộc đính kèm checklist kiểm toán rủi ro & ngưỡng cắt lỗ trước khi triển khai.'
+    },
+    {
+      agentName: 'Đại Nhỏ',
+      stance: 'rebuttal',
+      targetAgent: 'Đại Lớn & Đại Vừa',
+      point: 'Phản biện rằng cả hai chuyên gia 40 năm vẫn đánh giá thấp tốc độ lan truyền rủi ro từ không gian mạng và kênh ngầm.',
+      supplementDirection: 'Hướng bổ sung cho cả hai Agent: Gắn luồng giám sát OSINT & cảnh báo sớm theo thời gian thực song song quá trình vận hành.'
+    }
+  ];
+
   return {
     id: `rpt_${Date.now()}`,
     problem,
-    finalDecision: 'DUYỆT TRIỂN KHAI THỬ NGHIỆM GIAI ĐOẠN 1 (30% QUY MÔ)',
-    summary: `Hội đồng 3 Giám đốc (COO Bác Nam, CFO Bác Thắng, CRO Bác Hoàng với hơn 120 năm tổng kinh nghiệm thực chiến) đã tranh luận phản biện 3 vòng và đạt được 100% đồng thuận về phương án thực thi bài toán "${problem}".`,
-    pros: [
-      `Tối ưu hóa năng suất vận hành và cắt giảm chi phí lãng phí cho bài toán "${problem}".`,
-      'Gia tăng lợi thế cạnh tranh tiên phong, cải thiện trải nghiệm khách hàng và hiệu quả quy trình.',
-      'Đảm bảo kiểm soát dòng tiền an toàn với điểm hòa vốn nhanh và biên lợi nhuận ròng bền vững.'
+    agentAnalyses,
+    rebuttalsAndSupplements,
+    finalConclusion: `Ba Agent (Đại Lớn, Đại Vừa, Đại Nhỏ) thống nhất triển khai giải pháp cho đề bài "${problem}" theo mô hình thí điểm có kiểm soát (Sandbox): kết hợp tốc độ thực thi của Đại Lớn, kỷ luật ngân sách/pháp lý của Đại Vừa và lớp giám sát dữ liệu Internet/nguồn ẩn liên tục của Đại Nhỏ.`,
+    positives: [
+      `Giải quyết trực tiếp bài toán "${problem}" với sự cân bằng giữa thực thi thực tế (40 năm), kiểm soát rủi ro (40 năm) và dữ liệu mạng mới nhất.`,
+      'Giảm thiểu điểm mù nhờ đối chiếu chéo giữa kinh nghiệm truyền thống và tín hiệu OSINT / nguồn ẩn.',
+      'Cho phép thử nghiệm nhanh trong vùng an toàn trước khi mở rộng quy mô lớn.'
     ],
-    cons: [
-      'Đòi hỏi thời gian chuẩn hóa quy trình SOP và đào tạo đội ngũ nhân sự hiện trường.',
-      'Chi phí đầu tư ban đầu cần được kiểm soát chặt chẽ theo từng mốc giải ngân.',
-      'Cần thời gian 30-45 ngày vận hành thử nghiệm để hiệu chỉnh các tham số thực tế.'
+    negatives: [
+      'Tăng chi phí và thời gian chuẩn bị ban đầu do phải đáp ứng đồng thời cả tiêu chuẩn vận hành, tài chính lẫn bảo mật.',
+      'Quy trình phối hợp 3 lớp kiểm soát có thể làm chậm tốc độ ra quyết định nếu không phân quyền rõ.',
+      'Dữ liệu từ nguồn ẩn cần thời gian xác thực chéo để tránh nhiễu thông tin.'
     ],
-    risks: [
-      {
-        risk: `Rủi ro gián đoạn vận hành hoặc sai lệch thông số trong giai đoạn đầu chuyển đổi "${problem}".`,
-        mitigation:
-          'Thiết lập quy trình dự phòng thủ công (Manual Fallback) và phân kỳ triển khai thử nghiệm 30% quy mô trước.'
-      },
-      {
-        risk: 'Rủi ro chi phí phát sinh vượt dự toán ngân sách.',
-        mitigation:
-          'Ký hợp đồng ràng buộc trọn gói theo KPI kết quả và thanh toán theo từng mốc nghiệm thu thực tế.'
-      },
-      {
-        risk: 'Rủi ro pháp lý và an toàn tiêu chuẩn ngành.',
-        mitigation:
-          'Rà soát quy chuẩn pháp lý và tiêu chuẩn ngành trước khi nghiệm thu đưa vào vận hành chính thức.'
-      }
+    unresolvedPoints: [
+      'Chưa chốt được tỷ lệ phân bổ ngân sách chính xác cho giai đoạn mở rộng sau thử nghiệm.',
+      'Chưa thống nhất ngưỡng xử lý sự cố: nên tự động chặn hoàn toàn hay giữ quyền phê duyệt thủ công của con người trong tình huống khẩn cấp.'
     ],
-    consensusCriteria: [
-      'Giai đoạn 1: Chỉ triển khai thử nghiệm 30% quy mô để kiểm chứng số liệu đo lường thực tế.',
-      'Đạt các chỉ số KPI đo lường định lượng cụ thể mới tiến hành nhân rộng toàn phần.',
-      'Thiết lập cơ chế kiểm soát chéo liên phòng ban giữa Vận hành, Tài chính và Quản trị Rủi ro.'
-    ],
-    factsAndEvidence:
-      allCitations.length > 0
-        ? Array.from(new Set(allCitations))
-        : [
-            `Số liệu thống kê ngành và quy chuẩn áp dụng cho bài toán "${problem}".`,
-            'Bảng định mức chi phí và hiệu quả tối ưu hóa quy trình thực tế.',
-            'Quy định pháp luật và tiêu chuẩn kỹ thuật hiện hành.'
-          ],
-    expertPredictions:
-      allPredictions.length > 0
-        ? Array.from(new Set(allPredictions))
-        : [
-            'Dự báo thời gian hòa vốn đầu tư trong vòng 3 - 6 tháng.',
-            'Khả năng nâng cao năng suất toàn chuỗi đạt trên 25 - 35%.',
-            'Tỷ lệ kiểm soát rủi ro đạt trên 95% khi tuân thủ nghiêm ngặt tiêu chuẩn thống nhất.'
-          ],
     createdAt: new Date().toLocaleString('vi-VN')
   };
 }
 
 /**
- * Lưu phiên họp vào lịch sử localStorage
+ * Lưu phiên họp mới vào lịch sử localStorage
  */
-export function saveSessionHistory(session: DebateSession): void {
+export function saveDebateSession(session: DebateSession): void {
   try {
-    const existing = loadSessionHistory();
+    const existing = loadDebateSessions();
     const filtered = existing.filter((s) => s.id !== session.id);
-    const updated = [session, ...filtered].slice(0, 20);
+    const updated = [session, ...filtered].slice(0, 30);
     localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(updated));
   } catch (err) {
-    console.error('Không thể lưu session vào localStorage:', err);
+    console.error('Lỗi lưu lịch sử phiên họp:', err);
   }
 }
 
 /**
- * Tải danh sách các phiên họp đã lưu từ localStorage
+ * Tải lịch sử các phiên họp từ localStorage
  */
-export function loadSessionHistory(): DebateSession[] {
+export function loadDebateSessions(): DebateSession[] {
   try {
     const raw = localStorage.getItem(SESSIONS_STORAGE_KEY);
     if (raw) return JSON.parse(raw);

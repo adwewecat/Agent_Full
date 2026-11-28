@@ -22,10 +22,10 @@ import {
 } from '../types/executive';
 import {
   EXECUTIVE_DIRECTORS,
-  executeDirectorTurn,
+  runDirectorTurn,
   compileConsensusReport,
-  loadSessionHistory,
-  saveSessionHistory
+  loadDebateSessions,
+  saveDebateSession
 } from '../services/geminiExecutiveService';
 import {
   getSmartAmbientQuote,
@@ -61,18 +61,18 @@ export const INITIAL_WORKSTATIONS: WorkstationData[] = [
   },
   {
     id: 'station_director',
-    name: 'Bàn Giám Đốc (COO Bác Nam)',
+    name: 'Bàn Chủ Tọa (Đại Lớn)',
     position: [0, 0, -3.4],
     rotation: 0,
     type: 'coding',
-    seatOffset: [0, 0.66, -0.75], // Ngồi trên ghế Giám đốc phía sau bàn (Y = 0.66 bù trừ độ võng)
+    seatOffset: [0, 0.66, -0.75], // Ngồi trên ghế Chủ tọa phía sau bàn (Y = 0.66 bù trừ độ võng)
     seatRotationOffset: 0,
     isSeated: true,
     occupiedBy: 'agent_coo'
   },
   {
     id: 'station_meet_coo',
-    name: 'Ghế Họp COO Bác Nam',
+    name: 'Ghế Họp Đại Lớn',
     position: [-1.15, 0, 0.8],
     rotation: Math.PI / 2,
     type: 'research',
@@ -83,7 +83,7 @@ export const INITIAL_WORKSTATIONS: WorkstationData[] = [
   },
   {
     id: 'station_meet_cfo',
-    name: 'Ghế Họp CFO Bác Thắng',
+    name: 'Ghế Họp Đại Vừa',
     position: [-1.15, 0, 1.8],
     rotation: Math.PI / 2,
     type: 'coding',
@@ -94,7 +94,7 @@ export const INITIAL_WORKSTATIONS: WorkstationData[] = [
   },
   {
     id: 'station_meet_cro',
-    name: 'Ghế Họp CRO Bác Hoàng',
+    name: 'Ghế Họp Đại Nhỏ',
     position: [1.15, 0, 0.8],
     rotation: -Math.PI / 2,
     type: 'server',
@@ -178,9 +178,9 @@ const initialCro = getWorkstationSeatTransform(croStation);
 export const INITIAL_AGENTS: AgentData[] = [
   {
     id: 'agent_coo',
-    name: 'Bác Nam',
-    codename: 'Bác Nam',
-    role: 'Giám đốc Vận hành (COO) • 40+ năm F&B & XNK',
+    name: 'Đại Lớn',
+    codename: 'Đại Lớn',
+    role: 'Chuyên gia Chiến lược & Thực thi • 40+ năm Đa Ngành',
     position: initialCoo.worldPosition,
     targetPosition: null,
     targetRotation: initialCoo.worldRotation,
@@ -189,20 +189,20 @@ export const INITIAL_AGENTS: AgentData[] = [
     currentStationId: 'station_director',
     pendingStationId: null,
     blessed: false,
-    currentTask: 'Theo dõi hệ thống Cold Chain & Cảng biển XNK...',
+    currentTask: 'Phân tích chiến lược, kiến trúc & tính khả thi đa ngành...',
     progress: 88,
-    color: '#0284c7', // Xanh dương lãnh đạo vận hành
+    color: '#0284c7',
     accentColor: '#38bdf8',
     accessory: 'headphones',
-    thoughtIcon: '🚢',
-    thoughtText: 'Bác Nam đang kiểm tra seal tàu hàng cập cảng Cát Lái...',
+    thoughtIcon: '🧠',
+    thoughtText: 'Đại Lớn đang phân tích cấu trúc bài toán và phương án thực thi...',
     modelUrl: '/models/agent_coder.glb'
   },
   {
     id: 'agent_cfo',
-    name: 'Bác Thắng',
-    codename: 'Bác Thắng',
-    role: 'Giám đốc Tài chính (CFO) • 40+ năm F&B & XNK',
+    name: 'Đại Vừa',
+    codename: 'Đại Vừa',
+    role: 'Chuyên gia Tài chính, Pháp lý & Rủi ro • 40+ năm Đa Ngành',
     position: initialCfo.worldPosition,
     targetPosition: null,
     targetRotation: initialCfo.worldRotation,
@@ -211,20 +211,20 @@ export const INITIAL_AGENTS: AgentData[] = [
     currentStationId: 'station_meet_cfo',
     pendingStationId: null,
     blessed: false,
-    currentTask: 'Tối ưu dòng tiền, thanh toán L/C & Tỷ giá FX...',
+    currentTask: 'Thẩm định chi phí, ROI, pháp lý & kịch bản rủi ro...',
     progress: 94,
-    color: '#10b981', // Xanh ngọc tài chính
+    color: '#10b981',
     accentColor: '#34d399',
     accessory: 'cat-ears',
-    thoughtIcon: '💼',
-    thoughtText: 'Bác Thắng đang rà soát hợp đồng L/C và tỷ giá USD...',
+    thoughtIcon: '⚖️',
+    thoughtText: 'Đại Vừa đang soi kỹ chi phí ẩn, pháp lý và điểm hòa vốn...',
     modelUrl: '/models/agent_researcher.glb'
   },
   {
     id: 'agent_cro',
-    name: 'Bác Hoàng',
-    codename: 'Bác Hoàng',
-    role: 'Giám đốc Quản trị Rủi ro (CRO) • 40+ năm F&B & XNK',
+    name: 'Đại Nhỏ',
+    codename: 'Đại Nhỏ',
+    role: 'Chuyên gia Search Internet & Nguồn ẩn (OSINT / Dark Web)',
     position: initialCro.worldPosition,
     targetPosition: null,
     targetRotation: initialCro.worldRotation,
@@ -233,13 +233,13 @@ export const INITIAL_AGENTS: AgentData[] = [
     currentStationId: 'station_meet_cro',
     pendingStationId: null,
     blessed: false,
-    currentTask: 'Kiểm soát tiêu chuẩn ATVSTP, FDA & Incoterms 2020...',
+    currentTask: 'Quét Internet, diễn đàn chuyên ngành & tín hiệu nguồn ẩn...',
     progress: 79,
-    color: '#f59e0b', // Vàng hổ phách cảnh báo rủi ro
+    color: '#f59e0b',
     accentColor: '#fbbf24',
     accessory: 'cap',
-    thoughtIcon: '⚖️',
-    thoughtText: 'Bác Hoàng đang thẩm định rủi ro pháp lý hợp đồng...',
+    thoughtIcon: '🕵️',
+    thoughtText: 'Đại Nhỏ đang đối chiếu dữ liệu mạng & tín hiệu OSINT...',
     modelUrl: '/models/agent_reviewer.glb'
   }
 ];
@@ -248,28 +248,28 @@ export const INITIAL_DIALOGUES: DialogueLog[] = [
   {
     id: 'dlg_init_1',
     timestamp: '08:30',
-    senderName: 'Bác Nam (COO)',
+    senderName: 'Đại Lớn (40+ Năm)',
     senderColor: '#0284c7',
-    message: 'Chào buổi sáng Ban Giám Đốc! Vừa bái Phật xin vía, hôm nay quyết tâm vận hành chuỗi cung ứng lạnh chuẩn chỉ, 0% hư hỏng! 🙏',
-    icon: '🚢',
+    message: 'Chào cả hội đồng! Đại Lớn đã sẵn sàng mổ xẻ mọi bài toán từ công nghệ, kinh doanh đến vận hành đa ngành! 🧠',
+    icon: '🧠',
     category: 'work'
   },
   {
     id: 'dlg_init_2',
     timestamp: '08:35',
-    senderName: 'Bác Thắng (CFO)',
+    senderName: 'Đại Vừa (40+ Năm)',
     senderColor: '#10b981',
-    message: 'Bác Thắng đã chốt xong dự toán dòng tiền tuần này. Biên lợi nhuận ròng EBITDA toàn chuỗi giữ vững 18.5%! 💼',
-    icon: '💼',
+    message: 'Đại Vừa đã lên khung thẩm định tài chính, pháp lý và rủi ro cho mọi đề bài sắp tới. Không bỏ sót điểm mù nào! ⚖️',
+    icon: '⚖️',
     category: 'work'
   },
   {
     id: 'dlg_init_3',
     timestamp: '08:40',
-    senderName: 'Bác Hoàng (CRO)',
+    senderName: 'Đại Nhỏ (OSINT/Web)',
     senderColor: '#f59e0b',
-    message: 'Hồ sơ kiểm định FDA cho 5 container xuất Mỹ đã đóng dấu hợp chuẩn. Sẵn sàng cho mọi phiên tranh luận chiến lược! ⚖️',
-    icon: '⚖️',
+    message: 'Các kênh tra cứu Internet và luồng tín hiệu OSINT / nguồn ẩn đã kết nối xong. Đưa đề bài là quét ngay! 🕵️',
+    icon: '🕵️',
     category: 'work'
   }
 ];
@@ -285,7 +285,7 @@ export function useAgentStore() {
   const [isDebating, setIsDebating] = useState<boolean>(false);
   const isDebatingRef = useRef<boolean>(false);
   const [activeDebateSession, setActiveDebateSession] = useState<DebateSession | null>(null);
-  const [pastSessions, setPastSessions] = useState<DebateSession[]>(() => loadSessionHistory());
+  const [pastSessions, setPastSessions] = useState<DebateSession[]>(() => loadDebateSessions());
   const [consensusModalReport, setConsensusModalReport] = useState<ConsensusReport | null>(null);
 
   // Ref lưu trạng thái agents mới nhất để đọc đồng bộ
@@ -840,14 +840,14 @@ export function useAgentStore() {
 
       // Tiến hành 3 vòng tranh luận
       const rounds: (1 | 2 | 3)[] = [1, 2, 3];
-      const directorsOrder: ExecutiveRole[] = ['COO', 'CFO', 'CRO'];
+      const directorsOrder: ExecutiveRole[] = ['STRATEGIST_40Y', 'RISK_FINANCE_40Y', 'OSINT_DARKWEB'];
 
       for (const round of rounds) {
         setActiveDebateSession((curr) => (curr ? { ...curr, currentRound: round } : null));
 
         for (const role of directorsOrder) {
           const directorConfig = EXECUTIVE_DIRECTORS[role];
-          const result = await executeDirectorTurn(role, round, problem, sessionMessages);
+          const result = await runDirectorTurn(role, problem, round, sessionMessages);
 
           const debateMsg: DebateMessage = {
             id: `msg_${Date.now()}_${Math.random()}`,
@@ -893,17 +893,17 @@ export function useAgentStore() {
         consensusReport: report
       };
 
-      saveSessionHistory(completedSession);
+      saveDebateSession(completedSession);
       setActiveDebateSession(completedSession);
-      setPastSessions(loadSessionHistory());
+      setPastSessions(loadDebateSessions());
 
       // Tự động bật Modal Popup hiển thị Báo Cáo Thống Nhất
       setConsensusModalReport(report);
 
       addDialogue(
-        'Hội Đồng C-Suite',
+        'Hội Đồng 3 Agent',
         '#10b981',
-        `🏆 BAN GIÁM ĐỐC ĐÃ ĐẠT ĐỒNG THUẬN 100%: "${report.finalDecision}". Báo cáo chiến lược đã xuất thành công!`,
+        `📋 HỘI ĐỒNG ĐÃ HOÀN TẤT PHÂN TÍCH: "${report.finalConclusion}"`,
         '📋',
         undefined,
         'work'
@@ -916,7 +916,7 @@ export function useAgentStore() {
   );
 
   const refreshPastSessions = useCallback(() => {
-    setPastSessions(loadSessionHistory());
+    setPastSessions(loadDebateSessions());
   }, []);
 
   /**

@@ -1,8 +1,11 @@
 /**
  * @file ExecutiveDebateModal.tsx
- * @description Modal hiển thị Báo Cáo Thống Nhất Chiến Lược của Ban Giám Đốc C-Suite F&B & Xuất Nhập Khẩu.
- * Trình bày chi tiết Mặt Lợi, Mặt Hại, Quản Trị Rủi Ro, Tiêu Chí Thống Nhất,
- * và phân định minh bạch tuyệt đối giữa [DẪN CHỨNG / SỐ LIỆU THỰC TẾ] và [DỰ ĐOÁN CHUYÊN GIA 40 NĂM].
+ * @description Bảng Tổng Hợp Phân Tích của 3 Agent (Đại Lớn, Đại Vừa, Đại Nhỏ).
+ * Hiển thị đúng 4 phần trọng tâm:
+ * 1. Đề bài là gì
+ * 2. Nội dung phân tích giữa 3 người (Đại Lớn, Đại Nhỏ, Đại Vừa)
+ * 3. Phản biện / Đồng ý thuộc về Agent nào & Hướng bổ sung cho Agent đó
+ * 4. Kết luận cuối cùng (Mặt tích cực, Mặt tiêu cực, Ý chưa chốt được giữa 3 Agent)
  */
 
 import { useState, useRef, useEffect } from 'react';
@@ -10,12 +13,13 @@ import {
   CheckCircle,
   TrendingUp,
   TrendingDown,
-  ShieldAlert,
-  Search,
+  HelpCircle,
+  MessageSquareWarning,
   Copy,
   Check,
   X,
-  Scale
+  Scale,
+  ArrowRight
 } from 'lucide-react';
 import { ConsensusReport } from '../types/executive';
 
@@ -39,50 +43,34 @@ export function ExecutiveDebateModal({ report, isOpen, onClose }: ExecutiveDebat
 
   const handleCopyMarkdown = () => {
     const md = `
-# 📑 BÁO CÁO THỐNG NHẤT CHIẾN LƯỢC BAN GIÁM ĐỐC C-SUITE (F&B & XUẤT NHẬP KHẨU)
-*Thời gian lập: ${report.createdAt}*
-*Chủ trì: Bác Nam (COO), Bác Thắng (CFO), Bác Hoàng (CRO) - 40+ năm kinh nghiệm*
+# 📊 BẢNG PHÂN TÍCH TỔNG HỢP (ĐẠI LỚN • ĐẠI VỪA • ĐẠI NHỎ)
+*Thời gian: ${report.createdAt}*
 
----
-
-### 🎯 VẤN ĐỀ CHIẾN LƯỢC:
+## 1. ĐỀ BÀI:
 > ${report.problem}
 
-### 🏆 QUYẾT ĐỊNH CUỐI CÙNG:
-**${report.finalDecision}**
+## 2. NỘI DUNG PHÂN TÍCH GIỮA 3 NGƯỜI:
+${report.agentAnalyses.map((a) => `- **${a.agentName}** (${a.agentRoleLabel}): ${a.analysis}`).join('\n')}
 
-### 📋 TÓM TẮT ĐIỀU HÀNH:
-${report.summary}
+## 3. PHẢN BIỆN / ĐỒNG Ý & HƯỚNG BỔ SUNG:
+${report.rebuttalsAndSupplements
+  .map(
+    (r) =>
+      `- **[${r.stance === 'rebuttal' ? 'PHẢN BIỆN' : 'ĐỒNG Ý'} — ${r.agentName}${r.targetAgent ? ` ➔ ${r.targetAgent}` : ''}]**: ${r.point}\n  - *Hướng bổ sung:* ${r.supplementDirection}`
+  )
+  .join('\n')}
 
----
+## 4. KẾT LUẬN CUỐI CÙNG:
+${report.finalConclusion}
 
-### 📈 MẶT LỢI (ƯU ĐIỂM CHIẾN LƯỢC):
-${report.pros.map((p) => `- ${p}`).join('\n')}
+### ✅ Mặt tích cực:
+${report.positives.map((p) => `- ${p}`).join('\n')}
 
-### 📉 MẶT HẠI (THÁCH THỨC & RỦI RO CHI PHÍ):
-${report.cons.map((c) => `- ${c}`).join('\n')}
+### ⚠️ Mặt tiêu cực:
+${report.negatives.map((n) => `- ${n}`).join('\n')}
 
----
-
-### 🛡️ MA TRẬN QUẢN TRỊ RỦI RO & PHÒNG NGỪA (HEDGING):
-| Rủi ro trọng yếu | Giải pháp phòng ngừa & Kiểm soát |
-| :--- | :--- |
-${report.risks.map((r) => `| **${r.risk}** | ${r.mitigation} |`).join('\n')}
-
----
-
-### 🤝 TIÊU CHÍ THỐNG NHẤT CUỐI CÙNG (3 GIÁM ĐỐC CÙNG KÝ DUYỆT):
-${report.consensusCriteria.map((c, i) => `${i + 1}. ${c}`).join('\n')}
-
----
-
-### 🔍 PHÂN ĐỊNH NGUỒN DỮ LIỆU:
-
-#### 📌 [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]:
-${report.factsAndEvidence.map((f) => `- [THỰC TẾ] ${f}`).join('\n')}
-
-#### 🔮 [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA 40 NĂM]:
-${report.expertPredictions.map((p) => `- [DỰ BÁO 40 NĂM] ${p}`).join('\n')}
+### ❓ Ý chưa chốt được giữa 3 Agent:
+${report.unresolvedPoints.map((u) => `- ${u}`).join('\n')}
     `.trim();
 
     navigator.clipboard.writeText(md);
@@ -95,7 +83,7 @@ ${report.expertPredictions.map((p) => `- [DỰ BÁO 40 NĂM] ${p}`).join('\n')}
       <div
         className="modal-container"
         onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: '880px', maxHeight: '90vh' }}
+        style={{ maxWidth: '860px', maxHeight: '90vh' }}
       >
         {/* Header */}
         <div className="modal-header">
@@ -107,24 +95,9 @@ ${report.expertPredictions.map((p) => `- [DỰ BÁO 40 NĂM] ${p}`).join('\n')}
               <Scale size={20} color="#34d399" />
             </div>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <h2 className="modal-title">BÁO CÁO THỐNG NHẤT CHIẾN LƯỢC</h2>
-                <span
-                  style={{
-                    fontSize: '10.5px',
-                    fontWeight: 700,
-                    padding: '2px 8px',
-                    borderRadius: '12px',
-                    backgroundColor: 'rgba(2, 132, 199, 0.2)',
-                    color: '#38bdf8',
-                    border: '1px solid rgba(56, 189, 248, 0.4)'
-                  }}
-                >
-                  Ban Giám Đốc 40 Năm Kinh Nghiệm
-                </span>
-              </div>
+              <h2 className="modal-title">BẢNG PHÂN TÍCH TỔNG HỢP 3 AGENT</h2>
               <p className="modal-subtitle">
-                Đồng thuận bởi COO Bác Nam • CFO Bác Thắng • CRO Bác Hoàng
+                Đại Lớn (40+ Năm) • Đại Vừa (40+ Năm) • Đại Nhỏ (Search Internet &amp; Nguồn Ẩn)
               </p>
             </div>
           </div>
@@ -133,199 +106,131 @@ ${report.expertPredictions.map((p) => `- [DỰ BÁO 40 NĂM] ${p}`).join('\n')}
           </button>
         </div>
 
-        {/* Modal Scrollable Body */}
-        <div ref={bodyRef} className="modal-body" style={{ overflowY: 'auto', paddingRight: '6px' }}>
-          {/* 1. Problem Statement */}
-          <div
+        {/* Body */}
+        <div ref={bodyRef} className="modal-body" style={{ overflowY: 'auto', paddingRight: '6px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {/* 1. ĐỀ BÀI LÀ GÌ */}
+          <section
             style={{
               background: 'rgba(15, 23, 42, 0.7)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              border: '1px solid rgba(56, 189, 248, 0.3)',
               borderRadius: '10px',
-              padding: '12px 14px',
-              marginBottom: '14px'
+              padding: '12px 14px'
             }}
           >
-            <div style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px' }}>
-              🎯 Vấn Đề Chiến Lược Được Giao:
+            <div style={{ fontSize: '11px', color: '#38bdf8', fontWeight: 800, textTransform: 'uppercase', marginBottom: '4px' }}>
+              1. Đề bài / Yêu cầu đặt ra:
             </div>
-            <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#f8fafc', lineHeight: 1.45 }}>
+            <div style={{ fontSize: '14px', fontWeight: 700, color: '#f8fafc', lineHeight: 1.45 }}>
               "{report.problem}"
             </div>
-          </div>
+          </section>
 
-          {/* 2. Final Decision Banner */}
-          <div
-            style={{
-              background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(2, 132, 199, 0.2))',
-              border: '1.5px solid #10b981',
-              borderRadius: '12px',
-              padding: '14px 18px',
-              marginBottom: '16px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between'
-            }}
-          >
-            <div>
-              <div style={{ fontSize: '11px', color: '#6ee7b7', fontWeight: 700, textTransform: 'uppercase' }}>
-                🏆 QUYẾT ĐỊNH ĐỒNG THUẬN CUỐI CÙNG:
-              </div>
-              <div style={{ fontSize: '16px', fontWeight: 800, color: '#ffffff', marginTop: '2px' }}>
-                {report.finalDecision}
-              </div>
-            </div>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 12px',
-                borderRadius: '20px',
-                background: 'rgba(16, 185, 129, 0.3)',
-                color: '#a7f3d0',
-                fontSize: '11px',
-                fontWeight: 700,
-                border: '1px solid #34d399'
-              }}
-            >
-              <CheckCircle size={14} color="#34d399" />
-              <span>3/3 Giám Đốc Ký Duyệt</span>
-            </div>
-          </div>
-
-          {/* 3. Executive Summary */}
-          <div style={{ marginBottom: '16px' }}>
-            <h3 style={{ fontSize: '12px', fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', marginBottom: '6px' }}>
-              📋 Tóm Tắt Định Hướng Điều Hành:
+          {/* 2. NỘI DUNG PHÂN TÍCH GIỮA 3 NGƯỜI */}
+          <section>
+            <h3 style={{ fontSize: '12px', fontWeight: 800, color: '#cbd5e1', textTransform: 'uppercase', marginBottom: '8px' }}>
+              2. Nội dung phân tích giữa 3 Agent:
             </h3>
-            <p style={{ fontSize: '12.5px', color: '#e2e8f0', lineHeight: 1.6, background: 'rgba(30, 41, 59, 0.5)', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.06)' }}>
-              {report.summary}
-            </p>
-          </div>
-
-          {/* 4. Pros & Cons Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '16px' }}>
-            {/* Pros */}
-            <div
-              style={{
-                background: 'rgba(16, 185, 129, 0.08)',
-                border: '1px solid rgba(16, 185, 129, 0.3)',
-                borderRadius: '10px',
-                padding: '12px 14px'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
-                <TrendingUp size={16} color="#34d399" />
-                <h4 style={{ fontSize: '12px', fontWeight: 800, color: '#34d399', textTransform: 'uppercase' }}>
-                  MẶT LỢI (Ưu Điểm & Tiềm Năng)
-                </h4>
-              </div>
-              <ul style={{ paddingLeft: '16px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                {report.pros.map((pro, idx) => (
-                  <li key={idx} style={{ fontSize: '11.5px', color: '#cbd5e1', lineHeight: 1.45 }}>
-                    {pro}
-                  </li>
-                ))}
-              </ul>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {report.agentAnalyses.map((item) => (
+                <div
+                  key={item.agentName}
+                  style={{
+                    background: 'rgba(30, 41, 59, 0.6)',
+                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                    borderLeft: `4px solid ${item.agentColor}`,
+                    borderRadius: '10px',
+                    padding: '10px 14px'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
+                    <span style={{ fontSize: '13px', fontWeight: 800, color: item.agentColor }}>
+                      {item.agentName}
+                    </span>
+                    <span style={{ fontSize: '10.5px', color: '#94a3b8', fontWeight: 600 }}>
+                      {item.agentRoleLabel}
+                    </span>
+                  </div>
+                  <p style={{ fontSize: '12px', color: '#e2e8f0', lineHeight: 1.55 }}>{item.analysis}</p>
+                </div>
+              ))}
             </div>
+          </section>
 
-            {/* Cons */}
-            <div
-              style={{
-                background: 'rgba(244, 63, 94, 0.08)',
-                border: '1px solid rgba(244, 63, 94, 0.3)',
-                borderRadius: '10px',
-                padding: '12px 14px'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
-                <TrendingDown size={16} color="#fb7185" />
-                <h4 style={{ fontSize: '12px', fontWeight: 800, color: '#fb7185', textTransform: 'uppercase' }}>
-                  MẶT HẠI (Thách Thức & Chi Phí)
-                </h4>
-              </div>
-              <ul style={{ paddingLeft: '16px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                {report.cons.map((con, idx) => (
-                  <li key={idx} style={{ fontSize: '11.5px', color: '#cbd5e1', lineHeight: 1.45 }}>
-                    {con}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          {/* 5. Risk & Mitigation Matrix */}
-          <div style={{ marginBottom: '16px' }}>
+          {/* 3. PHẢN BIỆN / ĐỒNG Ý & HƯỚNG BỔ SUNG */}
+          <section>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
-              <ShieldAlert size={16} color="#f59e0b" />
+              <MessageSquareWarning size={16} color="#fbbf24" />
               <h3 style={{ fontSize: '12px', fontWeight: 800, color: '#fbbf24', textTransform: 'uppercase' }}>
-                🛡️ MA TRẬN QUẢN TRỊ RỦI RO & GIẢI PHÁP PHÒNG NGỪA (HEDGING):
+                3. Phản biện / Đồng ý thuộc về Agent nào &amp; Hướng bổ sung:
               </h3>
             </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {report.risks.map((item, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    background: 'rgba(15, 23, 42, 0.65)',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
-                    borderRadius: '8px',
-                    padding: '10px 12px'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', marginBottom: '4px' }}>
-                    <span style={{ fontSize: '10px', fontWeight: 700, background: 'rgba(239, 68, 68, 0.25)', color: '#fca5a5', padding: '2px 6px', borderRadius: '4px', border: '1px solid rgba(239, 68, 68, 0.4)' }}>
-                      RỦI RO {idx + 1}
-                    </span>
-                    <span style={{ fontSize: '12px', fontWeight: 600, color: '#f1f5f9' }}>
-                      {item.risk}
-                    </span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {report.rebuttalsAndSupplements.map((item, idx) => {
+                const isRebuttal = item.stance === 'rebuttal';
+                return (
+                  <div
+                    key={idx}
+                    style={{
+                      background: isRebuttal ? 'rgba(244, 63, 94, 0.08)' : 'rgba(16, 185, 129, 0.08)',
+                      border: `1px solid ${isRebuttal ? 'rgba(244, 63, 94, 0.35)' : 'rgba(16, 185, 129, 0.35)'}`,
+                      borderRadius: '10px',
+                      padding: '10px 14px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '6px'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <span
+                        style={{
+                          fontSize: '10px',
+                          fontWeight: 800,
+                          padding: '2px 8px',
+                          borderRadius: '6px',
+                          background: isRebuttal ? 'rgba(244, 63, 94, 0.25)' : 'rgba(16, 185, 129, 0.25)',
+                          color: isRebuttal ? '#fda4af' : '#6ee7b7'
+                        }}
+                      >
+                        {isRebuttal ? 'PHẢN BIỆN' : 'ĐỒNG Ý'}
+                      </span>
+                      <span style={{ fontSize: '12px', fontWeight: 800, color: '#ffffff' }}>
+                        Thuộc về: {item.agentName}
+                      </span>
+                      {item.targetAgent && (
+                        <span style={{ fontSize: '11px', color: '#94a3b8' }}>
+                          (với {item.targetAgent})
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ fontSize: '12px', color: '#e2e8f0', lineHeight: 1.5 }}>{item.point}</div>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: '6px',
+                        fontSize: '11.5px',
+                        color: '#bae6fd',
+                        background: 'rgba(2, 132, 199, 0.14)',
+                        padding: '6px 10px',
+                        borderRadius: '8px'
+                      }}
+                    >
+                      <ArrowRight size={14} style={{ flexShrink: 0, marginTop: '2px', color: '#38bdf8' }} />
+                      <span>
+                        <strong>Hướng bổ sung cho {item.agentName}:</strong> {item.supplementDirection}
+                      </span>
+                    </div>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', paddingLeft: '4px' }}>
-                    <span style={{ fontSize: '10px', fontWeight: 700, background: 'rgba(16, 185, 129, 0.2)', color: '#6ee7b7', padding: '2px 6px', borderRadius: '4px', border: '1px solid rgba(16, 185, 129, 0.4)' }}>
-                      GIẢI PHÁP
-                    </span>
-                    <span style={{ fontSize: '11.5px', color: '#94a3b8', lineHeight: 1.45 }}>
-                      {item.mitigation}
-                    </span>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
-          </div>
+          </section>
 
-          {/* 6. Consensus Criteria */}
-          <div style={{ marginBottom: '16px' }}>
-            <h3 style={{ fontSize: '12px', fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', marginBottom: '8px' }}>
-              🤝 TIÊU CHÍ THỐNG NHẤT CỦA CẢ 3 BÊN:
-            </h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              {report.consensusCriteria.map((criterion, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    background: 'rgba(2, 132, 199, 0.1)',
-                    border: '1px solid rgba(56, 189, 248, 0.25)',
-                    padding: '8px 12px',
-                    borderRadius: '8px'
-                  }}
-                >
-                  <span style={{ fontSize: '12px', color: '#38bdf8', fontWeight: 800 }}>✓</span>
-                  <span style={{ fontSize: '12px', color: '#e0f2fe', fontWeight: 500 }}>{criterion}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* 7. EVIDENCE VS PREDICTIONS (BẮT BUỘC THEO YÊU CẦU USER: CÁI NÀO DẪN CHỨNG, CÁI NÀO DỰ ĐOÁN PHẢI GHI RÕ) */}
-          <div
+          {/* 4. KẾT LUẬN CUỐI CÙNG: TÍCH CỰC, TIÊU CỰC & Ý CHƯA CHỐT */}
+          <section
             style={{
-              background: 'rgba(15, 23, 42, 0.85)',
-              border: '1px solid rgba(255, 255, 255, 0.12)',
+              background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(2, 132, 199, 0.14))',
+              border: '1.5px solid #10b981',
               borderRadius: '12px',
               padding: '14px 16px',
               display: 'flex',
@@ -334,89 +239,108 @@ ${report.expertPredictions.map((p) => `- [DỰ BÁO 40 NĂM] ${p}`).join('\n')}
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Search size={16} color="#38bdf8" />
-              <h3 style={{ fontSize: '12.5px', fontWeight: 800, color: '#f8fafc', textTransform: 'uppercase' }}>
-                🔍 BẢNG MINH BẠCH: DẪN CHỨNG THỰC TẾ vs. DỰ ĐOÁN CHUYÊN GIA
+              <CheckCircle size={17} color="#34d399" />
+              <h3 style={{ fontSize: '13px', fontWeight: 800, color: '#6ee7b7', textTransform: 'uppercase' }}>
+                4. Kết luận cuối cùng
               </h3>
             </div>
+            <p style={{ fontSize: '12.5px', color: '#ffffff', lineHeight: 1.55, fontWeight: 500 }}>
+              {report.finalConclusion}
+            </p>
 
-            {/* Facts and Evidence */}
-            <div style={{ borderLeft: '3px solid #10b981', paddingLeft: '12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-                <span
-                  style={{
-                    fontSize: '10px',
-                    fontWeight: 800,
-                    backgroundColor: 'rgba(16, 185, 129, 0.2)',
-                    color: '#34d399',
-                    padding: '2px 6px',
-                    borderRadius: '4px',
-                    border: '1px solid #10b981'
-                  }}
-                >
-                  [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]
-                </span>
-                <span style={{ fontSize: '11px', color: '#94a3b8' }}>Tra cứu mạng (Google Search Grounding) & Dữ liệu ngành xác thực</span>
+            {/* Mặt tích cực & Mặt tiêu cực */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div
+                style={{
+                  background: 'rgba(16, 185, 129, 0.1)',
+                  border: '1px solid rgba(16, 185, 129, 0.35)',
+                  borderRadius: '10px',
+                  padding: '10px 12px'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
+                  <TrendingUp size={15} color="#34d399" />
+                  <h4 style={{ fontSize: '11.5px', fontWeight: 800, color: '#34d399', textTransform: 'uppercase' }}>
+                    Mặt tích cực
+                  </h4>
+                </div>
+                <ul style={{ paddingLeft: '16px', display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                  {report.positives.map((p, idx) => (
+                    <li key={idx} style={{ fontSize: '11.5px', color: '#e2e8f0', lineHeight: 1.45 }}>
+                      {p}
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <ul style={{ paddingLeft: '14px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                {report.factsAndEvidence.map((fact, i) => (
-                  <li key={i} style={{ fontSize: '11px', color: '#cbd5e1', lineHeight: 1.45 }}>
-                    <strong>{fact}</strong>
-                  </li>
-                ))}
-              </ul>
+
+              <div
+                style={{
+                  background: 'rgba(244, 63, 94, 0.1)',
+                  border: '1px solid rgba(244, 63, 94, 0.35)',
+                  borderRadius: '10px',
+                  padding: '10px 12px'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
+                  <TrendingDown size={15} color="#fb7185" />
+                  <h4 style={{ fontSize: '11.5px', fontWeight: 800, color: '#fb7185', textTransform: 'uppercase' }}>
+                    Mặt tiêu cực
+                  </h4>
+                </div>
+                <ul style={{ paddingLeft: '16px', display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                  {report.negatives.map((n, idx) => (
+                    <li key={idx} style={{ fontSize: '11.5px', color: '#e2e8f0', lineHeight: 1.45 }}>
+                      {n}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
 
-            {/* Expert Predictions */}
-            <div style={{ borderLeft: '3px solid #a855f7', paddingLeft: '12px' }}>
+            {/* Ý chưa chốt được giữa 3 Agent */}
+            <div
+              style={{
+                background: 'rgba(245, 158, 11, 0.12)',
+                border: '1px solid rgba(245, 158, 11, 0.4)',
+                borderRadius: '10px',
+                padding: '10px 12px'
+              }}
+            >
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-                <span
-                  style={{
-                    fontSize: '10px',
-                    fontWeight: 800,
-                    backgroundColor: 'rgba(168, 85, 247, 0.2)',
-                    color: '#c084fc',
-                    padding: '2px 6px',
-                    borderRadius: '4px',
-                    border: '1px solid #a855f7'
-                  }}
-                >
-                  [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]
-                </span>
-                <span style={{ fontSize: '11px', color: '#94a3b8' }}>Dự báo xác suất & Nhận định từ hơn 40 năm thương trường</span>
+                <HelpCircle size={15} color="#fbbf24" />
+                <h4 style={{ fontSize: '11.5px', fontWeight: 800, color: '#fbbf24', textTransform: 'uppercase' }}>
+                  Ý chưa chốt được giữa 3 Agent
+                </h4>
               </div>
-              <ul style={{ paddingLeft: '14px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                {report.expertPredictions.map((pred, i) => (
-                  <li key={i} style={{ fontSize: '11px', color: '#e9d5ff', lineHeight: 1.45 }}>
-                    <em>{pred}</em>
-                  </li>
-                ))}
-              </ul>
+              {report.unresolvedPoints.length === 0 ? (
+                <div style={{ fontSize: '11.5px', color: '#cbd5e1' }}>
+                  Không còn điểm bất đồng lớn; 3 Agent đã đồng thuận toàn bộ.
+                </div>
+              ) : (
+                <ul style={{ paddingLeft: '16px', display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                  {report.unresolvedPoints.map((u, idx) => (
+                    <li key={idx} style={{ fontSize: '11.5px', color: '#fef3c7', lineHeight: 1.45 }}>
+                      {u}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-          </div>
+          </section>
         </div>
 
-        {/* Footer Actions */}
-        <div className="modal-footer" style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '12px' }}>
-          <div style={{ fontSize: '11px', color: '#64748b' }}>
+        {/* Footer */}
+        <div className="modal-footer">
+          <span style={{ fontSize: '11px', color: '#64748b' }}>
             Phiên họp được lưu tự động trong Lịch Sử Hệ Thống
-          </div>
+          </span>
 
-          <div style={{ display: 'flex', gap: '10px' }}>
+          <div style={{ display: 'flex', gap: '8px' }}>
             <button className="btn-secondary" onClick={handleCopyMarkdown}>
-              {copied ? (
-                <>
-                  <Check size={14} color="#10b981" />
-                  <span>Đã Sao Chép!</span>
-                </>
-              ) : (
-                <>
-                  <Copy size={14} />
-                  <span>Sao Chép Markdown</span>
-                </>
-              )}
+              {copied ? <Check size={14} color="#34d399" /> : <Copy size={14} />}
+              <span>{copied ? 'Đã Sao Chép' : 'Sao Chép Markdown'}</span>
             </button>
-            <button className="btn-primary" onClick={onClose} style={{ minWidth: '100px' }}>
+            <button className="btn-primary" onClick={onClose}>
               Đóng
             </button>
           </div>

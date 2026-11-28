@@ -4,6 +4,15 @@
 
 ## Recent Milestones
 
+- **[2026-11-28] Hội Đồng 3 Agent Đa Ngành (Đại Lớn, Đại Vừa, Đại Nhỏ) & Bảng Phân Tích 4 Phần**
+  - **Done:**
+    - Chuyển đổi sang phân tích **mọi ngành nghề & mọi yêu cầu** (bỏ giới hạn chỉ F&B/XNK).
+    - Đổi tên & định hình vai trò 3 Agent: **Đại Lớn** (Chuyên gia Chiến lược & Thực thi 40+ năm), **Đại Vừa** (Chuyên gia Tài chính, Pháp lý & Rủi ro 40+ năm), và **Đại Nhỏ** (Chuyên gia Search Internet, OSINT & Nguồn ẩn Deep/Dark Web).
+    - Tái thiết kế `ExecutiveDebateModal` đúng 4 phần: (1) Đề bài là gì, (2) Nội dung phân tích giữa 3 người, (3) Ý kiến Phản biện / Đồng ý thuộc về Agent nào & Hướng bổ sung cho Agent đó, (4) Kết luận cuối cùng (Mặt tích cực, Mặt tiêu cực, Ý chưa chốt được giữa 3 Agent).
+    - Xác minh build (`npm.cmd run build` thành công) và test thực tế trên Playwright MCP với đề bài Fintech (0 lỗi console, modal hiển thị đầy đủ).
+  - **Issues Fixed:** Xóa triệt để giới hạn ngành F&B cũ, đồng bộ tên gọi 3 Agent trên toàn hệ thống (`useAgentStore`, `dialogueBank`, `ApiKeyModal`, `DashboardHUD`).
+  - **Next:** Sẵn sàng tiếp nhận bất kỳ đề bài đa ngành nào từ người dùng.
+
 - **[2026-11-28] Giao diện Cozy Isometric Diorama (Happy Restaurant Style)**
   - **Done:**
     - Thiết kế lại toàn bộ 3D Scene (`OfficeEnvironment.tsx`, `OfficeScene.tsx`): Bệ nổi Diorama màu gỗ ấm, sàn gạch caro kem & xanh sage pastel, tường 2 màu kem ấm & xanh sage kèm mái hiên sọc xanh trắng, và khu phố hàng xóm thu nhỏ (vỉa hè, cây tròn, ghế gỗ, cửa hàng lân cận), góc nhìn Isometric 3/4 bao quát.

@@ -102,7 +102,7 @@ export function DashboardHUD({
             <span className="cozy-level-badge">3</span>
           </div>
           <div className="cozy-brand-info">
-            <div className="cozy-brand-title">Agent_Full • F&amp;B Council</div>
+            <div className="cozy-brand-title">Agent_Full • Hội Đồng Đa Ngành</div>
             <div className="cozy-xp-row">
               <div className="cozy-xp-bar">
                 <div className="cozy-xp-fill" style={{ width: `${roundProgressPct}%` }} />
@@ -400,7 +400,7 @@ export function DashboardHUD({
         <form className="cozy-card cozy-action-card" onSubmit={handleStartDebateSubmit}>
           <div className="cozy-card-header-row">
             <span className="cozy-action-kicker">
-              {isDebating ? `Đang họp Vòng ${currentRound}/3` : 'Đề bài chiến lược F&B'}
+              {isDebating ? `Đang phân tích Vòng ${currentRound}/3` : 'Đề bài & Yêu cầu (Mọi ngành nghề)'}
             </span>
             {activeDebateSession?.consensusReport && !isDebating && (
               <button
@@ -408,7 +408,7 @@ export function DashboardHUD({
                 className="cozy-link-btn"
                 onClick={() => onOpenReportModal(activeDebateSession.consensusReport!)}
               >
-                Xem Báo Cáo
+                Xem Bảng Phân Tích
               </button>
             )}
           </div>
@@ -418,7 +418,7 @@ export function DashboardHUD({
             <input
               type="text"
               className="cozy-strategic-input"
-              placeholder="VD: Triển khai Camera AI đếm đĩa Kichi..."
+              placeholder="Nhập bất kỳ đề bài, ngành nghề hoặc yêu cầu..."
               value={inputProblem}
               onChange={(e) => setInputProblem(e.target.value)}
               disabled={isDebating}
@@ -433,12 +433,12 @@ export function DashboardHUD({
             {isDebating ? (
               <>
                 <Flame size={15} className="animate-spin" />
-                <span>Đang Tranh Luận...</span>
+                <span>Đang Phân Tích...</span>
               </>
             ) : (
               <>
                 <Send size={14} />
-                <span>Họp Ban Giám Đốc</span>
+                <span>Hội Đồng Phân Tích</span>
               </>
             )}
           </button>

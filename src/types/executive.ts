@@ -1,17 +1,19 @@
 /**
  * @file executive.ts
- * @description Định nghĩa các kiểu dữ liệu cho Hội Đồng Lãnh Đạo C-Suite (3 Giám đốc F&B & Xuất nhập khẩu),
- * cấu hình Gemini API Keys riêng biệt, tiến trình tranh luận và Báo cáo Thống nhất Chiến lược.
+ * @description Định nghĩa các kiểu dữ liệu cho Hội Đồng Phân Tích Đa Ngành (3 Agent):
+ * - Đại Lớn: Chuyên gia Chiến lược & Thực thi 40 năm kinh nghiệm (Đa ngành)
+ * - Đại Vừa: Chuyên gia Tài chính, Pháp lý & Quản trị Rủi ro 40 năm kinh nghiệm (Đa ngành)
+ * - Đại Nhỏ: Chuyên gia Nghiên cứu Internet, OSINT & Nguồn ẩn (Deep/Dark Web Intelligence)
  */
 
-export type ExecutiveRole = 'COO' | 'CFO' | 'CRO';
+export type ExecutiveRole = 'STRATEGIST_40Y' | 'RISK_FINANCE_40Y' | 'OSINT_DARKWEB';
 
 export interface ExecutiveConfig {
   id: string;
   role: ExecutiveRole;
-  title: string; // "Giám đốc Vận hành (COO)"
-  name: string; // "Bác Nam"
-  experience: string; // "40+ năm kinh nghiệm F&B & Xuất Nhập Khẩu"
+  title: string;
+  name: 'Đại Lớn' | 'Đại Vừa' | 'Đại Nhỏ';
+  experience: string;
   expertise: string[];
   color: string;
   accentColor: string;
@@ -20,38 +22,48 @@ export interface ExecutiveConfig {
 }
 
 export interface ExecutiveKeyConfig {
-  cooKey: string;
-  cfoKey: string;
-  croKey: string;
+  cooKey: string; // Key cho Đại Lớn
+  cfoKey: string; // Key cho Đại Vừa
+  croKey: string; // Key cho Đại Nhỏ
 }
 
 export interface DebateMessage {
   id: string;
-  round: 1 | 2 | 3; // Vòng 1: Đánh giá, Vòng 2: Phản biện, Vòng 3: Thống nhất
+  round: 1 | 2 | 3; // Vòng 1: Phân tích ban đầu, Vòng 2: Phản biện & Dẫn chứng, Vòng 3: Bổ sung & Chốt
   senderId: string;
   senderName: string;
   senderRole: ExecutiveRole;
   senderColor: string;
   text: string;
-  citations: string[]; // Dẫn chứng, số liệu thực tế
-  predictions: string[]; // Dự đoán, nhận định chuyên gia 40 năm
+  citations: string[];
+  predictions: string[];
   timestamp: string;
+}
+
+export interface AgentAnalysisSummary {
+  agentName: 'Đại Lớn' | 'Đại Vừa' | 'Đại Nhỏ';
+  agentRoleLabel: string;
+  agentColor: string;
+  analysis: string;
+}
+
+export interface AgentRebuttalItem {
+  agentName: 'Đại Lớn' | 'Đại Vừa' | 'Đại Nhỏ';
+  stance: 'rebuttal' | 'agree'; // Phản biện hay Đồng ý
+  targetAgent?: string; // Phản biện/đồng ý với ý kiến nào
+  point: string; // Nội dung phản biện hoặc đồng ý
+  supplementDirection: string; // Hướng bổ sung cho Agent đó
 }
 
 export interface ConsensusReport {
   id: string;
-  problem: string;
-  finalDecision: string; // "DUYỆT TRIỂN KHAI CÓ ĐIỀU KIỆN" | "TẠM HOÃN & TÁI CẤU TRÚC" | ...
-  summary: string;
-  pros: string[]; // Mặt lợi (Ưu điểm chiến lược)
-  cons: string[]; // Mặt hại (Thách thức & Điểm yếu)
-  risks: {
-    risk: string;
-    mitigation: string;
-  }[]; // Rủi ro trọng yếu & Giải pháp phòng ngừa
-  consensusCriteria: string[]; // Tiêu chí cả 3 bên thống nhất
-  factsAndEvidence: string[]; // Danh mục dẫn chứng & số liệu thực tế
-  expertPredictions: string[]; // Danh mục dự đoán của chuyên gia
+  problem: string; // 1. Đề bài là gì
+  agentAnalyses: AgentAnalysisSummary[]; // 2. Nội dung phân tích giữa 3 người
+  rebuttalsAndSupplements: AgentRebuttalItem[]; // 3. Phản biện / Đồng ý thuộc về Agent nào & Hướng bổ sung
+  finalConclusion: string; // 4. Kết luận cuối cùng
+  positives: string[]; // Mặt tích cực
+  negatives: string[]; // Mặt tiêu cực
+  unresolvedPoints: string[]; // Ý chưa chốt được giữa 3 Agent
   createdAt: string;
 }
 
@@ -65,4 +77,3 @@ export interface DebateSession {
   consensusReport: ConsensusReport | null;
   createdAt: string;
 }
-

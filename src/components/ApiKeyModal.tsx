@@ -66,7 +66,7 @@ export function ApiKeyModal({ isOpen, onClose }: ApiKeyModalProps) {
             </div>
             <div>
               <h2 className="modal-title">Cấu Hình 3 Gemini AI Keys Độc Lập</h2>
-              <p className="modal-subtitle">Ban Giám Đốc C-Suite F&B & Xuất Nhập Khẩu (40+ Năm Kinh Nghiệm)</p>
+              <p className="modal-subtitle">Hội Đồng Đa Ngành: Đại Lớn (40+ Năm) • Đại Vừa (40+ Năm) • Đại Nhỏ (OSINT &amp; Nguồn Ẩn)</p>
             </div>
           </div>
           <button className="modal-close-btn" onClick={onClose}>
@@ -79,24 +79,24 @@ export function ApiKeyModal({ isOpen, onClose }: ApiKeyModalProps) {
           <div className="modal-info-box">
             <Sparkles size={16} color="#fbbf24" style={{ flexShrink: 0, marginTop: '2px' }} />
             <div style={{ fontSize: '11.5px', lineHeight: 1.5, color: '#cbd5e1' }}>
-              <strong>Cơ chế hoạt động:</strong> Mỗi Giám đốc sẽ sử dụng một Gemini API Key độc lập (mô hình <code>gemini-2.0-flash</code> hoặc <code>gemini-1.5-flash</code>) tích hợp <strong>Google Search Grounding</strong> để tự động tra cứu dữ liệu thời gian thực trên mạng, đưa ra số liệu dẫn chứng cụ thể và phản biện kịch liệt.
+              <strong>Cơ chế hoạt động:</strong> Mỗi Agent sử dụng một Gemini API Key độc lập (tích hợp <strong>Google Search Grounding</strong>) để phân tích mọi ngành nghề và yêu cầu, tìm kiếm thông tin thực tế, phản biện chéo và đề xuất hướng bổ sung.
               <br />
-              <em>*Nếu bạn để trống, hệ thống sẽ tự động kích hoạt bộ máy mô phỏng tri thức F&B & XNK 40 năm kinh nghiệm mà không bị gián đoạn.</em>
+              <em>*Nếu để trống, hệ thống tự động kích hoạt bộ máy mô phỏng phân tích đa ngành thông minh.</em>
             </div>
           </div>
 
-          {/* Key 1: COO Bác Nam */}
+          {/* Key 1: Đại Lớn */}
           <div className="key-input-group" style={{ borderLeft: '3px solid #0284c7' }}>
             <div className="key-header">
               <span className="key-role-title" style={{ color: '#38bdf8' }}>
-                🚢 Bác Nam — Giám đốc Vận hành (COO)
+                🧠 Đại Lớn — Chuyên gia Chiến lược &amp; Thực thi (40+ Năm)
               </span>
-              <span className="key-role-badge">Chuỗi cung ứng & Cold Chain</span>
+              <span className="key-role-badge">Đa ngành • Thực chiến</span>
             </div>
             <div className="input-with-toggle">
               <input
                 type={showKey.coo ? 'text' : 'password'}
-                placeholder="Nhập Gemini API Key cho Bác Nam (COO)..."
+                placeholder="Nhập Gemini API Key cho Đại Lớn..."
                 value={keys.cooKey}
                 onChange={(e) => setKeys({ ...keys, cooKey: e.target.value })}
                 className="key-input-field"
@@ -111,20 +111,20 @@ export function ApiKeyModal({ isOpen, onClose }: ApiKeyModalProps) {
             </div>
           </div>
 
-          {/* Key 2: CFO Bác Thắng */}
+          {/* Key 2: Đại Vừa */}
           <div className="key-input-group" style={{ borderLeft: '3px solid #10b981' }}>
             <div className="key-header">
               <span className="key-role-title" style={{ color: '#34d399' }}>
-                💼 Bác Thắng — Giám đốc Tài chính (CFO)
+                ⚖️ Đại Vừa — Chuyên gia Tài chính, Pháp lý &amp; Rủi ro (40+ Năm)
               </span>
               <span className="key-role-badge" style={{ background: 'rgba(16, 185, 129, 0.15)', color: '#6ee7b7' }}>
-                Dòng tiền, FX & L/C Ngoại Thương
+                ROI • Pháp lý • Kiểm soát
               </span>
             </div>
             <div className="input-with-toggle">
               <input
                 type={showKey.cfo ? 'text' : 'password'}
-                placeholder="Nhập Gemini API Key cho Bác Thắng (CFO)..."
+                placeholder="Nhập Gemini API Key cho Đại Vừa..."
                 value={keys.cfoKey}
                 onChange={(e) => setKeys({ ...keys, cfoKey: e.target.value })}
                 className="key-input-field"
@@ -139,20 +139,20 @@ export function ApiKeyModal({ isOpen, onClose }: ApiKeyModalProps) {
             </div>
           </div>
 
-          {/* Key 3: CRO Bác Hoàng */}
+          {/* Key 3: Đại Nhỏ */}
           <div className="key-input-group" style={{ borderLeft: '3px solid #f59e0b' }}>
             <div className="key-header">
               <span className="key-role-title" style={{ color: '#fbbf24' }}>
-                ⚖️ Bác Hoàng — Giám đốc Quản trị Rủi ro (CRO)
+                🕵️ Đại Nhỏ — Chuyên gia Search Internet &amp; Nguồn Ẩn (OSINT / Dark Web)
               </span>
               <span className="key-role-badge" style={{ background: 'rgba(245, 158, 11, 0.15)', color: '#fde047' }}>
-                FDA, HACCP & Incoterms 2020
+                Google Search • OSINT • Intel
               </span>
             </div>
             <div className="input-with-toggle">
               <input
                 type={showKey.cro ? 'text' : 'password'}
-                placeholder="Nhập Gemini API Key cho Bác Hoàng (CRO)..."
+                placeholder="Nhập Gemini API Key cho Đại Nhỏ..."
                 value={keys.croKey}
                 onChange={(e) => setKeys({ ...keys, croKey: e.target.value })}
                 className="key-input-field"
