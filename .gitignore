@@ -36,6 +36,9 @@ ENV/
 .env.*
 !.env.example
 
+# Local Journal & Workflow Caches
+.private-journal/
+
 # IDE & Editors
 .vscode/*
 !.vscode/settings.json

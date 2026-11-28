@@ -22,8 +22,8 @@
 
 Mọi Developer và AI tham gia phát triển dự án này **bắt buộc phải tuân thủ nghiêm ngặt 6 quy tắc sau**:
 
-1. **Quy tắc 1: Đọc tất cả các file `.md` trước khi làm**
-   - Trước khi phân tích hay viết bất kỳ dòng code nào, phải quét và đọc toàn bộ các file `.md` trong dự án (`GEMINI.md`, `README.md`, specs, tài liệu trong `.agents/skills/`, v.v.) để nắm đúng ngữ cảnh và yêu cầu.
+1. **Quy tắc 1: Quy trình đọc phân tầng (Layered Startup - Context Budget Protection)**
+   - Khi mở phiên làm việc mới, BẮT BUỘC chỉ đọc **`GEMINI.md` và `PROGRESS.md`**. Tuyệt đối không tự ý đọc lan man các file `.md` khác (như `ARCHIVE.md`, specs, tài liệu khác) trừ khi có yêu cầu cụ thể hoặc file đó được nạp như một skill active (`SKILL.md`).
 
 2. **Quy tắc 2: Note lại kế hoạch trước khi làm và cập nhật sau khi xong**
    - Trước khi code: Xác định rõ mục tiêu, ghi vào mục *Roadmap & Tiến độ* hoặc *Nhật ký công việc*.
@@ -42,41 +42,57 @@ Mọi Developer và AI tham gia phát triển dự án này **bắt buộc phả
    - Bất kỳ khi nào hoàn thành hoặc thay đổi một tính năng/sửa lỗi, phải thực hiện `git add`, `git commit` với thông điệp rõ ràng và `git push` ngay lập tức lên remote repository (`origin/main`).
    - Không được dồn việc hoặc để code nằm lại local mà không đẩy lên GitHub.
 
-6. **Quy tắc 6: Vận hành theo hệ thống Superpowers & Engineering Skills**
-   - Dự án đã tích hợp đầy đủ bộ kỹ năng chuyên nghiệp từ `obra/superpowers` và `mattpocock/skills`.
-   - Áp dụng các quy trình chuẩn:
-     - Làm rõ yêu cầu & động não: `brainstorming`, `grill-me`.
-     - Lập kế hoạch: `writing-plans`, `to-spec`.
-     - Thực thi có kiểm thử: `test-driven-development` (TDD), `subagent-driven-development`.
-     - Gỡ lỗi có hệ thống: `systematic-debugging`.
-     - Đánh giá chất lượng: `code-review`, `verification-before-completion`.
+6. **Quy tắc 6: Vận hành theo hệ thống Superpowers, Matt Pocock Skills & Chuẩn MCP**
+   - **Superpowers (Khung xương tự động)**: Luôn áp dụng: `using-superpowers` -> `brainstorming` / `writing-plans` -> tách task độc lập -> điều phối subagents độc lập (`subagent-driven-development` / `dispatching-parallel-agents`) -> `test-driven-development` (TDD RED-GREEN-REFACTOR) -> `verification-before-completion`.
+   - **Context7 MCP**: *"Luôn gọi Context7 để tra cứu API trước khi viết code tích hợp thư viện ngoài"* (`resolve-library-id` -> `query-docs`).
+   - **Playwright MCP**: Chạy kiểm tra web/UI trong bước `verification-before-completion` (snapshot accessibility, test interaction, console error) trước khi commit.
+   - **Private Journal MCP**: Truy vấn giải pháp cũ (`search_journal`) trước khi debug vấn đề lạ; lưu đúc kết kỹ thuật mới qua `process_thoughts`.
+   - **Matt Pocock Skills (Gọi tay qua chat)**: Chỉ kích hoạt khi người dùng chat đúng từ khóa:
+     - `"quy trinh moi"`: `grill-with-docs` (làm rõ yêu cầu, ghi nhận term/ADR).
+     - `"nghi ngoi"`: `handoff` (tổng hợp việc vào `PROGRESS.md` tối đa 10 mốc, chuyển mốc cũ sang `ARCHIVE.md`).
+     - `"cau hinh"`: `wizard` (tạo script hướng dẫn thiết lập môi trường, .env, API key).
 
 ---
 
 ## 🧭 3. Tổng Quan & Kiến Trúc Dự Án (Project Architecture)
 
 - **Tên dự án**: `Agent_Full`
-- **Mục tiêu cốt lõi**: Xây dựng **1 con Agent hoàn chỉnh để thực hiện các tác vụ tự động hóa trực tiếp trên máy tính của người dùng (User Machine)**.
+- **Mục tiêu cốt lõi**: Xây dựng **1 con Agent hoàn chỉnh để thực hiện các tác vụ tự động hóa trực tiếp trên máy tính của người dùng (User Machine)** và **3D Executive AI Command Center & Office Dashboard** giám sát, điều phối các Agent và Hội đồng Giám đốc F&B/XNK tranh luận phản biện 3 vòng và xuất Báo Cáo Thống Nhất.
 - **Remote Repository**: `https://github.com/adwewecat/Agent_Full.git` (Branch: `main`)
 - **Tác giả / Maintainer**: `adwewecat`
 - **Vị trí làm việc trên máy**: `d:\LAPTRINH\Agent_Full`
 
-### Cấu Trúc Thư Mục Dự Án
+### Cấu Trúc Thư Mục & Modules Mã Nguồn
 ```text
 Agent_Full/
-├── .agents/                    # Hệ thống cấu hình Agent & Customizations
-│   └── skills/                 # 42 Skills đã tích hợp sẵn (Superpowers + Matt Pocock)
-│       ├── ask-matt/
-│       ├── brainstorming/
-│       ├── executing-plans/
-│       ├── systematic-debugging/
-│       ├── test-driven-development/
-│       ├── ... (42 skills chuyên sâu)
-├── .gitignore                  # Cấu hình bỏ qua các file rác/tạm
-├── README.md                   # Giới thiệu tổng quan dự án cho người dùng/Dev
-├── GEMINI.md                   # BỘ NÃO DỰ ÁN - Quy tắc, nhật ký & tiến độ (File này)
-└── (Các module mã nguồn của Agent sẽ được triển khai tại đây)
+├── .agents/skills/             # 42 Skills đã tích hợp (Superpowers + Matt Pocock)
+├── src/
+│   ├── components/             # React Three Fiber / Drei 3D Scene & HUD Modals
+│   ├── services/               # Gemini AI Service (Google Search Grounding, F&B C-Suite)
+│   ├── hooks/                  # Zustand store (useAgentStore) quản lý tọa độ, state 3D
+│   ├── types/                  # TypeScript interfaces (agent.ts, executive.ts)
+│   └── data/                   # Kho dữ liệu hội thoại dí dỏm (dialogueBank.ts)
+├── public/                     # Models 3D (.glb) và hình ảnh tài nguyên
+├── .gitignore                  # Cấu hình bỏ qua rác Git, .env và .private-journal/
+├── PROGRESS.md                 # Nhật ký 10 mốc tiến độ gần nhất (xoay vòng sang ARCHIVE.md)
+├── ARCHIVE.md                  # Lưu trữ các mốc tiến độ cũ
+├── README.md                   # Giới thiệu tổng quan dự án
+└── GEMINI.md                   # Nguồn chân lý, quy tắc & nhật ký dự án (File này)
 ```
+
+### 💻 Tech Stack & Lệnh Vận Hành
+- **Ngôn ngữ & Runtime**: TypeScript (`^5.6.3`), Node.js (Vite `^6.0.7`).
+- **Framework & Thư viện**: React 18, React Three Fiber (`@react-three/fiber`), Drei (`@react-three/drei`), Three.js (`three`), Lucide React.
+- **Hạ tầng & Dữ liệu**: WebGL CanvasTexture, LocalStorage (lịch sử phiên họp).
+- **Lệnh Build, Test & Dev**:
+  ```bash
+  # Khởi chạy dev server:
+  npm run dev          # hoặc .\start.ps1 / start.bat (mở cổng 5173)
+  # Build production:
+  npm run build        # tsc && vite build
+  # Kiểm tra kiểu (Typecheck):
+  npx tsc --noEmit
+  ```
 
 ### Bộ Skills Đã Tích Hợp (42 Skills)
 Dự án được trang bị 2 bộ kỹ năng tiêu chuẩn hàng đầu:
@@ -182,5 +198,33 @@ Khi bạn vừa cài lại Windows hoặc chuyển sang máy tính mới:
 | **2026-11-03** | Bắt đầu & Hoàn thành F26: Hội Đồng Lãnh Đạo F&B & XNK (3 C-Suite Gemini AI Agents) | - **Kiến trúc Hội Đồng C-Suite 40 năm kinh nghiệm**:<br>1. **COO Bác Nam**: Giám đốc Vận hành (Chuỗi cung ứng lạnh Cold Chain -25°C, cảng biển Cát Lái/Rotterdam, kiểm dịch thực vật/động vật, hao hụt chuỗi nhà hàng).<br>2. **CFO Bác Thắng**: Giám đốc Tài chính (P&L, COGS, dòng tiền, thanh toán L/C ngoại thương, phòng hộ tỷ giá FX, thuế EVFTA/CPTPP).<br>3. **CRO Bác Hoàng**: Giám đốc Quản trị Rủi ro (Tiêu chuẩn ATVSTP, FDA/HACCP/ISO 22000, Incoterms 2020, bảo hiểm hàng hải ICC-A, kịch bản xấu nhất Worst-Case).<br>- **Tái thiết kế khung Chat & Gỡ bỏ thành phần thừa**:<br>1. Chuyển khung chat sang bên trái (`hud-sidebar`), sắp xếp MỚI NHẤT LÊN TRƯỚC, lọc nghiêm ngặt CHỈ hiển thị trao đổi công việc/chiến lược (`category === 'work'`).<br>2. Loại bỏ hoàn toàn danh sách Agent cũ và bảng điều phối trạm theo khoanh vùng của người dùng.<br>3. Bổ sung Tab `Lịch Sử Phiên Họp` đọc từ localStorage cho phép xem lại toàn bộ các quyết định và mở lại báo cáo bất cứ lúc nào.<br>- **Cơ chế tranh luận & Động lực học (Kinematics)**:<br>1. Khi người dùng nhập đề bài trên thanh Header: Cả 3 Giám đốc đứng dậy, chạy lại ngồi cùng nhau quanh bàn họp trung tâm (`station_meet_coo`, `station_meet_cfo`, `station_meet_cro`), đổi sang trạng thái họp.<br>2. Tiến hành 3 vòng tranh luận phản biện độc lập (Vòng 1: Đánh giá -> Vòng 2: Phản biện kịch liệt & Dẫn chứng số liệu -> Vòng 3: Thống nhất tiêu chí).<br>3. Tích hợp cấu hình 3 Gemini API Key độc lập (`ApiKeyModal.tsx`) với tra cứu mạng (Google Search Grounding). Có bộ máy mô phỏng tri thức 40 năm dự phòng khi chưa nhập key.<br>- **Báo Cáo Thống Nhất Chiến Lược (Consensus Report Modal)**:<br>Tự động xuất hiện sau vòng 3: Trình bày quyết định cuối cùng, tóm tắt điều hành, Mặt Lợi (Pros), Mặt Hại (Cons), Bảng Quản trị Rủi ro & Giải pháp phòng ngừa, Bộ tiêu chí thống nhất, và phân định minh bạch tuyệt đối giữa `[DẪN CHỨNG / SỐ LIỆU THỰC TẾ]` và `[DỰ ĐOÁN CHUYÊN GIA 40 NĂM]`. Hỗ trợ sao chép Markdown và lưu vĩnh viễn trong localStorage.<br>- Build test `npm.cmd run build` thành công 100%. | Antigravity AI (Gemini) |
 | **2026-11-03** | Khắc Phục Lỗi Popup Bị Che Mất Bởi Nhãn 3D & Bong Bóng Thoại | - **Truy vết nguyên nhân gốc**:<br>1. Mặc định Drei `<Html>` gán dải `zIndexRange: [16777271, 0]` (lên tới 16.7 triệu), trong khi `.modal-backdrop` chỉ có `z-index: 100`, dẫn đến việc các nhãn nhân vật (`Bác Nam`, `Bác Thắng`, `Bác Hoàng`, `GitCat`) và bong bóng chat xuyên qua modal popup.<br>2. `OfficeScene` không tạo Stacking Context độc lập.<br>3. Thần tích tâm linh tự động bắn đinh/hạt khi popup đang mở làm Agent né tránh và phát sinh thoại giật mình.<br>- **Giải pháp 4 lớp xử lý triệt để**:<br>1. **Khóa Stacking Context**: Gán `zIndex: 1` cho container `OfficeScene`, giam toàn bộ Drei `<Html>` bên trong không cho thoát ra ngoài.<br>2. **Nâng cấp Z-Index Modal**: Thiết lập `.modal-backdrop` có `z-index: 99999999 !important` và `.modal-container` có `z-index: 100000000 !important`, đặt trên mọi thành phần.<br>3. **Giới hạn Z-Index Drei**: Bổ sung `zIndexRange={[50, 0]}` cho tất cả Drei `<Html>` (Agent, GitCat, BuddhaShrine, ChristianShrine, Workstation, OfficeEnvironment).<br>4. **Auto Scroll To Top & Pause Miracle**: Tự động reset cuộn lên đầu khi mở modal, và tạm dừng thần tích khi modal đang hiển thị.<br>- Build test `npm run build` thành công 100%. | Antigravity AI (Gemini) |
 | **2026-11-05** | Bắt đầu & Hoàn thành F27: Chuyên Sâu Đề Tài Camera AI Đếm Đĩa Băng Chuyền Kichi-Kichi | - **Khắc phục lỗi lệch chủ đề F&B**:<br>1. Loại bỏ các template cứng về vận chuyển container lạnh/thịt đông lạnh trong `generateSimulatedDebate` và `compileConsensusReport`.<br>2. Cập nhật System Prompt cho COO Bác Nam, CFO Bác Thắng, CRO Bác Hoàng: yêu cầu phân tích chính xác tuyệt đối công nghệ nhà hàng F&B (Computer Vision đếm đĩa băng chuyền, nhận diện màu đĩa/loại thực phẩm, tối ưu Food Cost & giảm rác thải thực phẩm).<br>3. Tích hợp bộ nhận diện chuyên sâu `isCameraPlateCounterTopic`: tự động kích hoạt 3 vòng tranh luận chuyên sâu về Camera AI Kichi-Kichi (thuật toán YOLOv8 Edge AI, góc quay Top-down 90° tại cửa bếp, thời gian quay tối đa 35-40 phút, xử lý hơi nước nồi lẩu, khoảng cách 5cm giữa các đĩa, ROI 2.5-3 tháng, bảo vệ dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP và vỏ Inox 304 an toàn thực phẩm).<br>4. Tự động xuất Báo Cáo Thống Nhất Chiến Lược chuẩn xác 100% kèm bảng phân định minh bạch `[DẪN CHỨNG / SỐ LIỆU THỰC TẾ]` và `[DỰ ĐOÁN CHUYÊN GIA 40 NĂM]`.<br>- Build test `npm.cmd run build` thành công 100%. | Antigravity AI (Gemini) |
+
+---
+
+<!-- skill-workflow-ai:start -->
+## Workflow & Memory Rules (Skill_Workflow_A.I)
+
+### 1. Memory & Auto-Init (Context Budget Protection)
+- **Layered Session Startup:** At the start of every session, read **ONLY `GEMINI.md` and `PROGRESS.md`**. Do NOT bulk-read `ARCHIVE.md` or other `.md` files unless a path is explicitly named in the current task or loaded as an active skill (`SKILL.md`).
+- **Auto-Initialization:** Before writing or modifying code, verify all 4 root files exist: `.gitignore`, `README.md`, `GEMINI.md` (< 300 lines), `PROGRESS.md`. Create any missing file immediately; leave existing ones intact.
+- **History Rotation (`PROGRESS.md`):** After each verified change or bugfix, prepend a brief entry at the top of `PROGRESS.md`. Keep **at most 10 recent entries**; move older entries (#11+) into `ARCHIVE.md`.
+- **Cross-Project Memory (`private-journal` MCP):** Before debugging unfamiliar issues or making architectural decisions, query `private-journal` (`search_journal`) for reusable environment fixes and patterns from past projects. After solving non-obvious issues, save generalizable takeaways via `process_thoughts` (`technical_insights` / `world_knowledge`). Keep `.private-journal/` gitignored.
+
+### 2. Execution Workflow & MCP Standards
+- **Main Backbone (`obra/superpowers` — Auto-On):** Follow for every task: load `using-superpowers` -> `brainstorming` / `writing-plans` -> split work into independent tasks -> dispatch fresh-context subagents per task (`subagent-driven-development` / `dispatching-parallel-agents`) -> strict RED-GREEN-REFACTOR `test-driven-development` -> run `verification-before-completion` with real command output before claiming success.
+- **Up-to-Date Library Docs (`context7` MCP):** *"Luôn gọi Context7 để tra cứu API trước khi viết code tích hợp thư viện ngoài"* — always call `context7` (`resolve-library-id` -> `query-docs`) for current API docs and examples before writing third-party library or SDK integration code.
+- **Browser UI Verification (`playwright` MCP):** When changes touch web/frontend UI, include `playwright` MCP in `verification-before-completion`: open the localhost URL, inspect the Accessibility snapshot, test core interactions, and check browser console/runtime errors before `git commit`.
+- **Manual / Milestone Tools (`mattpocock/skills` — Manual Only):** Never auto-trigger on routine tasks. Run ONLY when the user chats one of these exact trigger phrases (or invokes the matching slash command):
+  - **`quy trinh moi`** *(skill `grill-with-docs` — use when initializing a project or adding a major feature)*: Act as a strict reviewer, ask one question at a time on business logic and input/output until zero ambiguity remains, then lock canonical terms in `GLOSSARY.md` and decisions in `docs/adr/`. Never auto-trigger on routine bugfixes.
+  - **`nghi ngoi`** *(skill `handoff` — use at end of workday or when chat gets long)*: Summarize completed work at the top of `PROGRESS.md` (keep max 10 entries; move older entries #11+ to `ARCHIVE.md`) and write clear handoff instructions for the next session.
+  - **`cau hinh`** *(skill `wizard` — use for off-code manual setup)*: Generate an interactive terminal bash script guiding the user step-by-step to configure `.env`, API keys, GitHub Secrets, or environment setup.
+
+### 3. Clean Code & Git / GitHub Standards
+- **Clean Code:** Immediately delete unused variables, functions, imports, and dead files. Comment only **WHY** (non-obvious invariants, edge cases, special error handling); never comment obvious code.
+- **Git & GitHub:**
+  - Never push failing, untested, or unverified code.
+  - `git commit` locally only after finishing and verifying each task.
+  - `git push` to GitHub right after completing a full feature, a complete bugfix, or before ending a session — always inspect `git status` and staged diff first to ensure no `.env`, secrets, keys, or credentials are included.
+<!-- skill-workflow-ai:end -->
 
 
