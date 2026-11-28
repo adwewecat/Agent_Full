@@ -18,10 +18,13 @@ import { DynamicReportBoard } from './DynamicReportBoard';
 export function OfficeEnvironment() {
   return (
     <group>
-      {/* 1. Sàn gạch sứ men bóng trắng ngà cao cấp */}
+      {/* 0. Phố nhỏ ấm cúng bao quanh (Cozy Town Diorama Surroundings) */}
+      <CozyTownSurroundings />
+
+      {/* 1. Sàn gạch caro kem & xanh pastel trên bệ nổi Diorama */}
       <PorcelainFloor />
 
-      {/* 2. Hệ thống tường 2 màu (Trắng & Xanh dương Địa Trung Hải) kèm nẹp chỉ gỗ */}
+      {/* 2. Hệ thống tường 2 màu (Kem ấm & Xanh Sage Pastel) kèm viền gỗ & mái hiên sọc */}
       <TwoToneWalls />
 
       {/* 3. Tường hậu: Bảng xanh, Biểu trưng vàng, Tủ tài liệu gỗ kính */}
@@ -52,91 +55,259 @@ export function OfficeEnvironment() {
 }
 
 /**
- * 🏢 1. Sàn gạch men sứ trắng ngà siêu bóng cao cấp (Seamless Glossy Porcelain Floor)
+ * 🏡 0. Khu phố nhỏ ấm cúng bao quanh văn phòng (Cozy Isometric Town Diorama)
+ * Tạo cảm giác mô hình thu nhỏ sống động giống phong cách Happy Restaurant:
+ * Vỉa hè kem ấm, đường phố, cửa hàng hàng xóm, hàng cây tròn, ghế đá và đèn đường.
  */
-function PorcelainFloor() {
+function CozyTownSurroundings() {
   return (
-    <mesh position={[0, -0.005, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-      <planeGeometry args={[16, 16]} />
-      <meshStandardMaterial
-        color="#fbfcfd"
-        roughness={0.12}
-        metalness={0.06}
-      />
-    </mesh>
+    <group>
+      {/* Nền đường phố kem ấm trải rộng vô tận */}
+      <mesh position={[0, -0.34, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[120, 120]} />
+        <meshStandardMaterial color="#efe7d8" roughness={0.95} />
+      </mesh>
+
+      {/* Vỉa hè bao quanh khu nhà (Sidewalk Island) */}
+      <mesh position={[0, -0.26, -0.2]} receiveShadow>
+        <boxGeometry args={[17.6, 0.16, 17.6]} />
+        <meshStandardMaterial color="#e3d5be" roughness={0.85} />
+      </mesh>
+
+      {/* Đường kẻ vạch phố nhẹ phía trước và bên trái */}
+      <mesh position={[0, -0.335, 10.6]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[42, 3.2]} />
+        <meshStandardMaterial color="#dfd4c1" roughness={0.9} />
+      </mesh>
+      {[-12, -8, -4, 0, 4, 8, 12].map((x, idx) => (
+        <mesh key={`road-dash-${idx}`} position={[x, -0.33, 10.6]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[1.6, 0.14]} />
+          <meshStandardMaterial color="#f8f3ea" />
+        </mesh>
+      ))}
+
+      {/* === CÁC QUÁN HÀNG XÓM & TÒA NHÀ MINI XUNG QUANH === */}
+      {/* Quán Kem/Bánh Ngọt bên trái phía sau (Cream Bakery Shop) */}
+      <group position={[-10.8, -0.18, -5.2]} rotation={[0, 0.05, 0]}>
+        <mesh position={[0, 1.4, 0]} castShadow receiveShadow>
+          <boxGeometry args={[4.2, 2.8, 3.6]} />
+          <meshStandardMaterial color="#fbf7ef" roughness={0.6} />
+        </mesh>
+        {/* Mái hiên sọc cam nhạt */}
+        <mesh position={[0, 2.15, 2.05]} rotation={[0.35, 0, 0]} castShadow>
+          <boxGeometry args={[4.3, 0.12, 1.1]} />
+          <meshStandardMaterial color="#f5cfa0" roughness={0.5} />
+        </mesh>
+        {/* Quầy kính trưng bày */}
+        <mesh position={[0, 0.9, 1.82]}>
+          <boxGeometry args={[3.2, 1.1, 0.12]} />
+          <meshStandardMaterial color="#d8ebe2" roughness={0.2} />
+        </mesh>
+      </group>
+
+      {/* Quán Cà Phê Xanh Sage bên phải (Neighbor Sage Kiosk) */}
+      <group position={[10.5, -0.18, -2.5]}>
+        <mesh position={[0, 1.35, 0]} castShadow receiveShadow>
+          <boxGeometry args={[3.8, 2.7, 3.6]} />
+          <meshStandardMaterial color="#f6efe2" roughness={0.6} />
+        </mesh>
+        {/* Mái xanh teal đặc trưng */}
+        <mesh position={[0, 2.85, 0]} castShadow>
+          <boxGeometry args={[4.1, 0.38, 3.9]} />
+          <meshStandardMaterial color="#3b7a67" roughness={0.45} />
+        </mesh>
+        {/* Mái hiên sọc xanh trắng */}
+        <mesh position={[-2.1, 1.9, 0]} rotation={[0, 0, 0.38]} castShadow>
+          <boxGeometry args={[1.0, 0.1, 3.6]} />
+          <meshStandardMaterial color="#4c8b70" roughness={0.45} />
+        </mesh>
+      </group>
+
+      {/* Dãy nhà phố màu kem be ở phía sau xa (Background Townhouses) */}
+      {[-7.5, -2.5, 2.8, 8.2].map((x, idx) => (
+        <group key={`townhouse-${idx}`} position={[x, -0.18, -11.5]}>
+          <mesh position={[0, 2.3 + (idx % 2) * 0.6, 0]} castShadow receiveShadow>
+            <boxGeometry args={[4.4, 4.6 + (idx % 2) * 1.2, 3.8]} />
+            <meshStandardMaterial color={idx % 2 === 0 ? '#e5d4b7' : '#d9c5a3'} roughness={0.7} />
+          </mesh>
+          {/* Cửa sổ nhỏ trang trí */}
+          {[-1.1, 1.1].map((wx, wi) => (
+            <mesh key={`tw-win-${wi}`} position={[wx, 2.8, 1.92]}>
+              <boxGeometry args={[0.85, 0.95, 0.08]} />
+              <meshStandardMaterial color="#9bb8ab" roughness={0.3} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+
+      {/* === CÂY XANH TRÒN, GHẾ GỖ & ĐÈN ĐƯỜNG VỈA HÈ === */}
+      {[
+        [-7.8, 2.2],
+        [-7.8, -1.2],
+        [7.6, 2.8],
+        [7.6, -6.2],
+        [-4.5, 7.6],
+        [5.2, 7.6]
+      ].map(([tx, tz], idx) => (
+        <group key={`tree-${idx}`} position={[tx, -0.18, tz]}>
+          {/* Thân cây */}
+          <mesh position={[0, 0.55, 0]} castShadow>
+            <cylinderGeometry args={[0.14, 0.18, 1.1, 10]} />
+            <meshStandardMaterial color="#8d6346" roughness={0.8} />
+          </mesh>
+          {/* Tán lá tròn màu xanh pastel */}
+          <mesh position={[0, 1.45, 0]} castShadow>
+            <sphereGeometry args={[0.72, 16, 14]} />
+            <meshStandardMaterial color={idx % 2 === 0 ? '#79b88b' : '#8bc79b'} roughness={0.65} />
+          </mesh>
+          {/* Bồn đất viền gỗ */}
+          <mesh position={[0, 0.08, 0]} receiveShadow>
+            <cylinderGeometry args={[0.45, 0.48, 0.16, 12]} />
+            <meshStandardMaterial color="#c49a6c" roughness={0.75} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Ghế gỗ công viên trên vỉa hè */}
+      {[
+        [-7.5, 5.2, Math.PI / 2],
+        [2.2, 7.6, 0],
+        [-2.4, 7.6, 0]
+      ].map(([bx, bz, rot], idx) => (
+        <group key={`bench-${idx}`} position={[bx, -0.18, bz]} rotation={[0, rot, 0]}>
+          <mesh position={[0, 0.32, 0]} castShadow>
+            <boxGeometry args={[1.35, 0.1, 0.48]} />
+            <meshStandardMaterial color="#c89d6c" roughness={0.6} />
+          </mesh>
+          <mesh position={[-0.48, 0.16, 0]} castShadow>
+            <boxGeometry args={[0.12, 0.32, 0.42]} />
+            <meshStandardMaterial color="#3b7a67" roughness={0.5} />
+          </mesh>
+          <mesh position={[0.48, 0.16, 0]} castShadow>
+            <boxGeometry args={[0.12, 0.32, 0.42]} />
+            <meshStandardMaterial color="#3b7a67" roughness={0.5} />
+          </mesh>
+        </group>
+      ))}
+    </group>
   );
 }
 
 /**
- * 🎨 2. Hệ thống tường phân tầng 2 màu (Two-Tone Walls: Pure White & Sky Blue)
- * Tường hậu (Z = -5.6), Tường trái (X = -5.8), Tường phải (X = 5.8)
+ * 🏢 1. Sàn gạch caro kem & xanh Sage pastel trên bệ nổi Diorama
  */
-function TwoToneWalls() {
-  const wallHeight = 5.4;
-  const blueHeight = 1.45;
-  const whiteHeight = wallHeight - blueHeight;
+function PorcelainFloor() {
+  const tiles: { x: number; z: number; isAccent: boolean }[] = [];
+  for (let ix = -5; ix <= 5; ix++) {
+    for (let iz = -5; iz <= 4; iz++) {
+      const isBorder = ix === -5 || ix === 5 || iz === -5 || iz === 4;
+      const isCheck = (ix + iz) % 2 === 0;
+      tiles.push({
+        x: ix * 1.04,
+        z: iz * 1.08,
+        isAccent: isBorder || isCheck
+      });
+    }
+  }
 
   return (
     <group>
-      {/* === TƯỜNG HẬU (Back Wall lùi sâu vào Z = -6.2 để bảng báo cáo nằm sâu phía sau) === */}
-      {/* Nửa dưới màu xanh dương Sky Blue */}
-      <mesh position={[0, blueHeight / 2, -6.2]} receiveShadow>
-        <boxGeometry args={[11.8, blueHeight, 0.15]} />
-        <meshStandardMaterial color="#0284c7" roughness={0.3} />
+      {/* Bệ nổi Diorama màu gỗ ấm */}
+      <mesh position={[0, -0.11, -0.3]} receiveShadow castShadow>
+        <boxGeometry args={[12.5, 0.2, 12.6]} />
+        <meshStandardMaterial color="#d2b48c" roughness={0.65} />
       </mesh>
-      {/* Nẹp chỉ gỗ ngăn cách 2 dải màu */}
-      <mesh position={[0, blueHeight, -6.12]}>
-        <boxGeometry args={[11.8, 0.04, 0.02]} />
-        <meshStandardMaterial color="#b45309" roughness={0.4} />
+      {/* Nền sàn kem chính bên dưới để hứng bóng mượt */}
+      <mesh position={[0, -0.005, -0.3]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[12.0, 12.2]} />
+        <meshStandardMaterial color="#f9f5eb" roughness={0.3} />
       </mesh>
-      {/* Nửa trên màu trắng tinh khôi */}
-      <mesh position={[0, blueHeight + whiteHeight / 2, -6.2]} receiveShadow>
-        <boxGeometry args={[11.8, whiteHeight, 0.15]} />
-        <meshStandardMaterial color="#ffffff" roughness={0.3} />
+      {/* Các ô gạch pastel kem & xanh sage nhẹ */}
+      {tiles.map((t, idx) => (
+        <mesh
+          key={`tile-${idx}`}
+          position={[t.x, 0.001, t.z]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          receiveShadow
+        >
+          <planeGeometry args={[0.98, 1.02]} />
+          <meshStandardMaterial
+            color={t.isAccent ? '#dcece2' : '#fcf9f2'}
+            roughness={0.28}
+            metalness={0.02}
+          />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/**
+ * 🎨 2. Hệ thống tường 2 màu Cozy Sage & Warm Cream kèm nẹp gỗ
+ * Tường hậu (Z = -6.2), Tường trái (X = -5.8), Tường phải (X = 5.8)
+ */
+function TwoToneWalls() {
+  const wallHeight = 5.0;
+  const dadoHeight = 1.25;
+  const upperHeight = wallHeight - dadoHeight;
+
+  return (
+    <group>
+      {/* === TƯỜNG HẬU (Z = -6.2) === */}
+      <mesh position={[0, dadoHeight / 2, -6.2]} receiveShadow>
+        <boxGeometry args={[11.8, dadoHeight, 0.18]} />
+        <meshStandardMaterial color="#9bc3ae" roughness={0.45} />
       </mesh>
-      {/* Vạch nẹp xanh dương trên đỉnh tường */}
-      <mesh position={[0, wallHeight - 0.1, -6.12]}>
-        <boxGeometry args={[11.8, 0.2, 0.02]} />
-        <meshStandardMaterial color="#0284c7" />
+      <mesh position={[0, dadoHeight, -6.1]}>
+        <boxGeometry args={[11.8, 0.05, 0.04]} />
+        <meshStandardMaterial color="#b98b5c" roughness={0.45} />
+      </mesh>
+      <mesh position={[0, dadoHeight + upperHeight / 2, -6.2]} receiveShadow>
+        <boxGeometry args={[11.8, upperHeight, 0.18]} />
+        <meshStandardMaterial color="#f7f1e3" roughness={0.45} />
+      </mesh>
+      <mesh position={[0, wallHeight - 0.12, -6.1]}>
+        <boxGeometry args={[11.8, 0.24, 0.22]} />
+        <meshStandardMaterial color="#3b7a67" roughness={0.4} />
       </mesh>
 
-      {/* === TƯỜNG TRÁI (Left Wall X = -5.8, nối dài về sau) === */}
+      {/* === TƯỜNG TRÁI (X = -5.8) === */}
       <group position={[-5.8, 0, -0.3]} rotation={[0, Math.PI / 2, 0]}>
-        <mesh position={[0, blueHeight / 2, 0]} receiveShadow>
-          <boxGeometry args={[12.0, blueHeight, 0.15]} />
-          <meshStandardMaterial color="#0284c7" roughness={0.3} />
+        <mesh position={[0, dadoHeight / 2, 0]} receiveShadow>
+          <boxGeometry args={[12.0, dadoHeight, 0.18]} />
+          <meshStandardMaterial color="#9bc3ae" roughness={0.45} />
         </mesh>
-        <mesh position={[0, blueHeight, 0.08]}>
-          <boxGeometry args={[12.0, 0.04, 0.02]} />
-          <meshStandardMaterial color="#b45309" roughness={0.4} />
+        <mesh position={[0, dadoHeight, 0.1]}>
+          <boxGeometry args={[12.0, 0.05, 0.04]} />
+          <meshStandardMaterial color="#b98b5c" roughness={0.45} />
         </mesh>
-        <mesh position={[0, blueHeight + whiteHeight / 2, 0]} receiveShadow>
-          <boxGeometry args={[12.0, whiteHeight, 0.15]} />
-          <meshStandardMaterial color="#ffffff" roughness={0.3} />
+        <mesh position={[0, dadoHeight + upperHeight / 2, 0]} receiveShadow>
+          <boxGeometry args={[12.0, upperHeight, 0.18]} />
+          <meshStandardMaterial color="#f7f1e3" roughness={0.45} />
         </mesh>
-        <mesh position={[0, wallHeight - 0.1, 0.08]}>
-          <boxGeometry args={[12.0, 0.2, 0.02]} />
-          <meshStandardMaterial color="#0284c7" />
+        <mesh position={[0, wallHeight - 0.12, 0.02]}>
+          <boxGeometry args={[12.0, 0.24, 0.22]} />
+          <meshStandardMaterial color="#3b7a67" roughness={0.4} />
         </mesh>
       </group>
 
-      {/* === TƯỜNG PHẢI (Right Wall X = 5.8, nối dài về sau) === */}
+      {/* === TƯỜNG PHẢI (X = 5.8) === */}
       <group position={[5.8, 0, -0.3]} rotation={[0, -Math.PI / 2, 0]}>
-        <mesh position={[0, blueHeight / 2, 0]} receiveShadow>
-          <boxGeometry args={[12.0, blueHeight, 0.15]} />
-          <meshStandardMaterial color="#0284c7" roughness={0.3} />
+        <mesh position={[0, dadoHeight / 2, 0]} receiveShadow>
+          <boxGeometry args={[12.0, dadoHeight, 0.18]} />
+          <meshStandardMaterial color="#9bc3ae" roughness={0.45} />
         </mesh>
-        <mesh position={[0, blueHeight, 0.08]}>
-          <boxGeometry args={[12.0, 0.04, 0.02]} />
-          <meshStandardMaterial color="#b45309" roughness={0.4} />
+        <mesh position={[0, dadoHeight, 0.1]}>
+          <boxGeometry args={[12.0, 0.05, 0.04]} />
+          <meshStandardMaterial color="#b98b5c" roughness={0.45} />
         </mesh>
-        <mesh position={[0, blueHeight + whiteHeight / 2, 0]} receiveShadow>
-          <boxGeometry args={[12.0, whiteHeight, 0.15]} />
-          <meshStandardMaterial color="#ffffff" roughness={0.3} />
+        <mesh position={[0, dadoHeight + upperHeight / 2, 0]} receiveShadow>
+          <boxGeometry args={[12.0, upperHeight, 0.18]} />
+          <meshStandardMaterial color="#f7f1e3" roughness={0.45} />
         </mesh>
-        <mesh position={[0, wallHeight - 0.1, 0.08]}>
-          <boxGeometry args={[12.0, 0.2, 0.02]} />
-          <meshStandardMaterial color="#0284c7" />
+        <mesh position={[0, wallHeight - 0.12, 0.02]}>
+          <boxGeometry args={[12.0, 0.24, 0.22]} />
+          <meshStandardMaterial color="#3b7a67" roughness={0.4} />
         </mesh>
       </group>
     </group>
@@ -249,12 +420,31 @@ function HotGirlPortrait() {
   );
 }
 
+function StripedAwning({ width = 2.5 }: { width?: number }) {
+  const stripes = 7;
+  const stripeW = width / stripes;
+  return (
+    <group position={[0, 1.15, 0.34]} rotation={[0.42, 0, 0]}>
+      {Array.from({ length: stripes }).map((_, i) => (
+        <mesh
+          key={`awning-${i}`}
+          position={[-width / 2 + stripeW / 2 + i * stripeW, 0, 0]}
+          castShadow
+        >
+          <boxGeometry args={[stripeW, 0.06, 0.65]} />
+          <meshStandardMaterial color={i % 2 === 0 ? '#3b7a67' : '#fdf9f2'} roughness={0.5} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 function WindowWithMuse() {
   const [isHovered, setIsHovered] = useState(false);
 
   return (
     <group
-      position={[-5.72, 3.2, -2.2]}
+      position={[-5.72, 3.0, -2.2]}
       rotation={[0, Math.PI / 2, 0]}
       onPointerOver={(e) => {
         e.stopPropagation();
@@ -262,10 +452,13 @@ function WindowWithMuse() {
       }}
       onPointerOut={() => setIsHovered(false)}
     >
-      {/* Khung cửa sổ trắng */}
+      {/* Mái hiên sọc xanh trắng phong cách Cozy */}
+      <StripedAwning width={2.5} />
+
+      {/* Khung cửa sổ trắng kem */}
       <mesh castShadow>
         <boxGeometry args={[2.4, 2.2, 0.06]} />
-        <meshStandardMaterial color="#ffffff" roughness={0.2} />
+        <meshStandardMaterial color="#fbf7ef" roughness={0.25} />
       </mesh>
 
       {/* Ảnh Hot Girl xinh đẹp rạng rỡ đón nắng bên cửa sổ */}

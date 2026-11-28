@@ -7,7 +7,7 @@
 
 import { useState, useCallback } from 'react';
 import { useAgentStore } from './hooks/useAgentStore';
-import { OfficeScene } from './components/OfficeScene';
+import { OfficeScene, CameraCommand } from './components/OfficeScene';
 import { DashboardHUD } from './components/DashboardHUD';
 import { ApiKeyModal } from './components/ApiKeyModal';
 import { ExecutiveDebateModal } from './components/ExecutiveDebateModal';
@@ -46,6 +46,11 @@ export function App() {
   } = useAgentStore();
 
   const [isApiKeyModalOpen, setIsApiKeyModalOpen] = useState(false);
+  const [cameraCommand, setCameraCommand] = useState<CameraCommand | null>(null);
+
+  const handleCameraCommand = useCallback((type: 'in' | 'out' | 'reset') => {
+    setCameraCommand((prev) => ({ type, seq: (prev?.seq ?? 0) + 1 }));
+  }, []);
 
   /**
    * Xử lý khi người dùng click chuột vào sàn nhà (Click-to-Move)
@@ -92,6 +97,7 @@ export function App() {
         workstations={workstations}
         selectedAgentId={selectedAgentId}
         clickTarget={clickTarget}
+        cameraCommand={cameraCommand}
         projectiles={projectiles}
         buddhaSpeech={buddhaSpeech}
         christianSpeech={christianSpeech}
@@ -126,6 +132,7 @@ export function App() {
         onTeamChristianPrayer={christianPrayer}
         onCastBuddhaMiracle={castBuddhaMiracle}
         onCastChristianMiracle={castChristianMiracle}
+        onCameraCommand={handleCameraCommand}
       />
 
       {/* 3. Modal Cấu Hình 3 Gemini API Key Độc Lập */}

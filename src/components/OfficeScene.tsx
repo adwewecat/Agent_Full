@@ -7,9 +7,10 @@
  * các trạm làm việc và đội ngũ AI Agent đầy màu sắc.
  */
 
-import { Suspense } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Suspense, useRef, useEffect } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
 import { AgentData, WorkstationData, SpiritualProjectile } from '../types/agent';
 import { Agent } from './Agent';
@@ -21,11 +22,17 @@ import { BuddhaShrine } from './BuddhaShrine';
 import { ChristianShrine } from './ChristianShrine';
 import { SpiritualEffects } from './SpiritualEffects';
 
+export interface CameraCommand {
+  type: 'in' | 'out' | 'reset';
+  seq: number;
+}
+
 interface OfficeSceneProps {
   agents: AgentData[];
   workstations: WorkstationData[];
   selectedAgentId: string | null;
   clickTarget: [number, number, number] | null;
+  cameraCommand?: CameraCommand | null;
   projectiles?: SpiritualProjectile[];
   buddhaSpeech?: string | null;
   christianSpeech?: string | null;
@@ -42,11 +49,46 @@ interface OfficeSceneProps {
   onDodgeTrigger?: (agentId: string, threatType: 'nail' | 'bead') => void;
 }
 
+/**
+ * Điều khiển Zoom In / Zoom Out / Reset góc nhìn Isometric từ nút HUD bên phải
+ */
+function CameraCommandListener({
+  cameraCommand,
+  controlsRef
+}: {
+  cameraCommand?: CameraCommand | null;
+  controlsRef: React.RefObject<OrbitControlsImpl | null>;
+}) {
+  const { camera } = useThree();
+
+  useEffect(() => {
+    if (!cameraCommand || !controlsRef.current) return;
+    const controls = controlsRef.current;
+
+    if (cameraCommand.type === 'reset') {
+      camera.position.set(4.5, 17.2, 13.2);
+      controls.target.set(0, 0.5, -0.5);
+      controls.update();
+      return;
+    }
+
+    const offset = camera.position.clone().sub(controls.target);
+    const factor = cameraCommand.type === 'in' ? 0.82 : 1.22;
+    const nextLength = THREE.MathUtils.clamp(offset.length() * factor, 6, 28);
+    offset.setLength(nextLength);
+    camera.position.copy(controls.target.clone().add(offset));
+    controls.update();
+  }, [cameraCommand, camera, controlsRef]);
+
+  return null;
+}
+
 export function OfficeScene({
   agents,
   workstations,
   selectedAgentId,
   clickTarget,
+  cameraCommand = null,
   projectiles = [],
   buddhaSpeech = null,
   christianSpeech = null,
@@ -62,6 +104,8 @@ export function OfficeScene({
   isPrayingAny,
   onDodgeTrigger
 }: OfficeSceneProps) {
+  const controlsRef = useRef<OrbitControlsImpl | null>(null);
+
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative', zIndex: 1 }}>
       <Canvas
@@ -69,21 +113,25 @@ export function OfficeScene({
         gl={{
           antialias: true,
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.15
+          toneMappingExposure: 1.08
         }}
       >
-        {/* 1. Camera góc nhìn từ tầng lửng Mezzanine nhìn xuống phòng hội nghị (High Executive Balcony View) */}
+        <color attach="background" args={['#efe7d8']} />
+        <fog attach="fog" args={['#efe7d8', 30, 68]} />
+
+        {/* 1. Camera góc nhìn Isometric ấm cúng bao quát cả khu phố Diorama */}
         <PerspectiveCamera
           makeDefault
-          position={[0, 14.2, 9.6]}
+          position={[4.5, 17.2, 13.2]}
           fov={38}
           near={0.1}
-          far={100}
+          far={120}
         />
 
-        {/* 2. OrbitControls điều hướng với giới hạn góc xoay để giữ vững góc nhìn văn phòng */}
+        {/* 2. OrbitControls điều hướng với giới hạn góc xoay */}
         <OrbitControls
-          target={[0, 0.8, -0.6]}
+          ref={controlsRef}
+          target={[0, 0.5, -0.5]}
           minPolarAngle={Math.PI / 8}
           maxPolarAngle={Math.PI / 2.2}
           minDistance={6}
@@ -93,32 +141,33 @@ export function OfficeScene({
           rotateSpeed={0.7}
         />
 
-        {/* 3. Hệ thống ánh sáng tự nhiên ban ngày ngập tràn (Bright Natural Daylight Lighting) */}
-        {/* Ánh sáng môi trường dịu sáng ngập tràn khắp phòng */}
-        <ambientLight intensity={1.3} color="#ffffff" />
+        <CameraCommandListener cameraCommand={cameraCommand} controlsRef={controlsRef} />
 
-        {/* Ánh nắng tự nhiên chiếu xiên từ cụm cửa sổ kính bên trái (Left Windows Daylight) */}
+        {/* 3. Hệ thống ánh sáng nắng ấm dịu nhẹ (Cozy Daylight Diorama) */}
+        <ambientLight intensity={1.15} color="#fffaf0" />
+
+        {/* Ánh nắng tự nhiên chiếu xiên từ cụm cửa sổ kính bên trái */}
         <directionalLight
           position={[-12, 16, 4]}
-          intensity={1.8}
-          color="#fffbeb"
+          intensity={1.7}
+          color="#fff4db"
           castShadow
           shadow-mapSize-width={2048}
           shadow-mapSize-height={2048}
           shadow-camera-near={0.5}
           shadow-camera-far={45}
-          shadow-camera-left={-10}
-          shadow-camera-right={10}
-          shadow-camera-top={10}
-          shadow-camera-bottom={-10}
+          shadow-camera-left={-14}
+          shadow-camera-right={14}
+          shadow-camera-top={14}
+          shadow-camera-bottom={-14}
           shadow-bias={-0.0001}
         />
 
-        {/* Đèn phụ hắt từ phía đối diện tạo cân bằng tương phản */}
+        {/* Đèn phụ hắt ấm từ phía đối diện */}
         <directionalLight
           position={[10, 12, -4]}
-          intensity={0.65}
-          color="#f8fafc"
+          intensity={0.55}
+          color="#fef7ed"
         />
 
         {/* 4. Sàn nhà tương tác raycaster Click-to-Move */}

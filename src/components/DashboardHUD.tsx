@@ -1,18 +1,18 @@
 /**
  * @file DashboardHUD.tsx
- * @description Giao diện HUD điều hành Ban Giám Đốc C-Suite F&B & Xuất Nhập Khẩu (COO Bác Nam, CFO Bác Thắng, CRO Bác Hoàng).
- * Tích hợp:
- * 1. Khung CHAT công việc / tranh luận chiến lược ở bên trái, ưu tiên mới nhất lên trước, lọc chỉ hiện trao đổi công việc.
- * 2. Tab lịch sử phiên họp để xem lại các quyết định chiến lược đã lưu trong localStorage.
- * 3. Thanh nhập đề bài chiến lược và nút khởi động tranh luận 3 vòng phản biện độc lập.
- * 4. Nút cấu hình 3 Gemini API Key riêng biệt cho từng Giám Đốc.
+ * @description Giao diện HUD phong cách Cozy Cream & Terracotta (lấy cảm hứng từ Isometric Diorama)
+ * cho Hội Đồng Lãnh Đạo C-Suite F&B & Xuất Nhập Khẩu (COO Bác Nam, CFO Bác Thắng, CRO Bác Hoàng).
+ * Bố cục:
+ * - Góc trên trái: Thẻ định danh Command Center + Thẻ Trạng thái & Lịch sử Tranh luận (ưu tiên mới nhất lên trước).
+ * - Góc trên phải: Pills trạng thái (3 Gemini Keys, Số phiên họp) + Nút công cụ nhanh + Thanh Zoom (+ / - / Reset).
+ * - Đáy giữa: Thanh Dock điều khiển tâm linh & tương tác (Bái Phật, Cầu Chúa, Phóng Hạt, Ban Đinh, GitCat).
+ * - Góc dưới phải: Thẻ nhập Đề bài Chiến lược & nút CTA Terracotta "Họp Ban Giám Đốc".
  */
 
 import { useState } from 'react';
 import { AgentData, DialogueLog } from '../types/agent';
 import { DebateSession, ConsensusReport } from '../types/executive';
 import {
-  Cpu,
   MessageSquare,
   Sparkles,
   Send,
@@ -21,10 +21,12 @@ import {
   History,
   Search,
   HelpCircle,
-  Compass,
-  Heart,
-  ChevronRight,
-  Flame
+  Flame,
+  Plus,
+  Minus,
+  Maximize2,
+  Settings,
+  ChevronRight
 } from 'lucide-react';
 
 interface DashboardHUDProps {
@@ -44,6 +46,7 @@ interface DashboardHUDProps {
   onTeamChristianPrayer?: () => void;
   onCastBuddhaMiracle?: () => void;
   onCastChristianMiracle?: () => void;
+  onCameraCommand?: (type: 'in' | 'out' | 'reset') => void;
 }
 
 export function DashboardHUD({
@@ -62,11 +65,13 @@ export function DashboardHUD({
   onTeamPrayer,
   onTeamChristianPrayer,
   onCastBuddhaMiracle,
-  onCastChristianMiracle
+  onCastChristianMiracle,
+  onCameraCommand
 }: DashboardHUDProps) {
   const [activeTab, setActiveTab] = useState<'live' | 'history'>('live');
   const [inputProblem, setInputProblem] = useState('');
   const [showAmbientFeed, setShowAmbientFeed] = useState(false);
+  const [isLeftPanelCollapsed, setIsLeftPanelCollapsed] = useState(false);
 
   // Lọc chỉ những tin nhắn công việc / tranh luận chiến lược, sắp xếp MỚI NHẤT LÊN TRƯỚC
   const workDebateLogs = dialogueLogs
@@ -74,455 +79,377 @@ export function DashboardHUD({
     .slice()
     .reverse();
 
+  const currentRound = activeDebateSession?.currentRound ?? 0;
+  const roundProgressPct = isDebating ? Math.max(25, (currentRound / 3) * 100) : activeDebateSession?.consensusReport ? 100 : 15;
+
   const handleStartDebateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputProblem.trim() || isDebating) return;
     onStartDebate(inputProblem.trim());
     setInputProblem('');
     setActiveTab('live');
+    setIsLeftPanelCollapsed(false);
   };
 
   return (
-    <div className="hud-container">
-      {/* 1. Header trên cùng */}
-      <header className="hud-header">
-        <div className="hud-logo">
-          <div className="hud-logo-icon">
-            <Cpu size={20} color="#38bdf8" />
+    <div className="cozy-hud-overlay">
+      {/* === 1. CỤM TRÊN TRÁI: ĐỊNH DANH & KHUNG CHAT TRANH LUẬN === */}
+      <div className="cozy-top-left">
+        {/* Thẻ Brand chính (giống thẻ Happy Restaurant) */}
+        <div className="cozy-card cozy-brand-card">
+          <div className="cozy-brand-avatar">
+            <span style={{ fontSize: '22px' }}>🏛️</span>
+            <span className="cozy-level-badge">3</span>
           </div>
-          <div>
-            <h1 className="hud-title">Agent_Full • C-Suite Executive Command Center</h1>
-            <p className="hud-subtitle">Hội Đồng Lãnh Đạo F&B & Xuất Nhập Khẩu • 40+ Năm Kinh Nghiệm</p>
+          <div className="cozy-brand-info">
+            <div className="cozy-brand-title">Agent_Full • F&amp;B Council</div>
+            <div className="cozy-xp-row">
+              <div className="cozy-xp-bar">
+                <div className="cozy-xp-fill" style={{ width: `${roundProgressPct}%` }} />
+              </div>
+              <span className="cozy-xp-text">
+                {isDebating ? `Vòng ${currentRound}/3` : `${pastSessions.length} phiên`}
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Thanh Nhập Đề Bài Chiến Lược Trọng Tâm */}
-        <form className="hud-strategic-bar" onSubmit={handleStartDebateSubmit}>
-          <Search size={16} color="#38bdf8" style={{ flexShrink: 0 }} />
-          <input
-            type="text"
-            className="strategic-input"
-            placeholder="Nhập vấn đề chiến lược F&B & XNK cần Ban Giám Đốc họp tranh luận..."
-            value={inputProblem}
-            onChange={(e) => setInputProblem(e.target.value)}
-            disabled={isDebating}
-          />
+        {/* Thẻ Trạng thái & Khung Chat Tranh Luận (Ưu tiên mới nhất lên trước) */}
+        <div className="cozy-card cozy-chat-card">
+          <div className="cozy-card-header-row">
+            <div className="cozy-status-dot-row">
+              <span className={`cozy-dot ${isDebating ? 'debating' : 'ready'}`} />
+              <span className="cozy-card-heading">
+                {isDebating ? `Đang họp Vòng ${currentRound}/3` : 'Hội đồng đang mở'}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="cozy-link-btn"
+              onClick={() => setIsLeftPanelCollapsed((prev) => !prev)}
+            >
+              {isLeftPanelCollapsed ? 'Mở rộng' : 'Thu gọn'}
+            </button>
+          </div>
+
+          {!isLeftPanelCollapsed && (
+            <>
+              {/* 3 Giám Đốc C-Suite */}
+              <div className="cozy-directors-row">
+                {agents.map((agent) => {
+                  const isSelected = agent.id === selectedAgentId;
+                  return (
+                    <button
+                      type="button"
+                      key={agent.id}
+                      onClick={() => onSelectAgent(agent.id)}
+                      className={`cozy-director-pill ${isSelected ? 'selected' : ''}`}
+                      title={`${agent.role} (Nhấp để chọn trong 3D)`}
+                    >
+                      <span>{agent.thoughtIcon}</span>
+                      <span className="cozy-director-name">{agent.codename || agent.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Tabs: Tranh Luận vs Lịch Sử */}
+              <div className="cozy-tabs">
+                <button
+                  type="button"
+                  className={`cozy-tab-btn ${activeTab === 'live' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('live')}
+                >
+                  <MessageSquare size={12} />
+                  <span>Tranh Luận</span>
+                </button>
+                <button
+                  type="button"
+                  className={`cozy-tab-btn ${activeTab === 'history' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('history')}
+                >
+                  <History size={12} />
+                  <span>Lịch Sử ({pastSessions.length})</span>
+                </button>
+              </div>
+
+              {/* Nội dung Tab Tranh Luận (Mới nhất lên trước, chỉ hiện công việc) */}
+              {activeTab === 'live' && (
+                <div className="cozy-feed-scroll">
+                  {isDebating && (
+                    <div className="cozy-debating-banner">
+                      <Flame size={14} color="#b84a39" />
+                      <span>
+                        Cả 3 Giám Đốc đang phản biện tại bàn họp (Vòng {currentRound}/3)...
+                      </span>
+                    </div>
+                  )}
+
+                  {workDebateLogs.length === 0 ? (
+                    <div className="cozy-empty-state">
+                      <HelpCircle size={20} style={{ opacity: 0.55 }} />
+                      <span>Nhập vấn đề ở góc dưới phải để 3 Giám Đốc họp bàn!</span>
+                    </div>
+                  ) : (
+                    workDebateLogs.map((log) => (
+                      <div
+                        key={log.id}
+                        className="cozy-log-item"
+                        style={{ borderLeft: `3px solid ${log.senderColor}` }}
+                      >
+                        <div className="cozy-log-top">
+                          <span className="cozy-log-sender" style={{ color: log.senderColor }}>
+                            {log.icon} {log.senderName}
+                          </span>
+                          <div className="cozy-log-meta">
+                            {log.round && <span className="cozy-round-tag">Vòng {log.round}</span>}
+                            <span className="cozy-time-tag">{log.timestamp}</span>
+                          </div>
+                        </div>
+                        <div className="cozy-log-body">{log.message}</div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {/* Nội dung Tab Lịch Sử Phiên Họp */}
+              {activeTab === 'history' && (
+                <div className="cozy-feed-scroll">
+                  {pastSessions.length === 0 ? (
+                    <div className="cozy-empty-state">
+                      <History size={20} style={{ opacity: 0.55 }} />
+                      <span>Chưa có phiên họp nào được lưu.</span>
+                    </div>
+                  ) : (
+                    pastSessions.map((session) => (
+                      <div key={session.id} className="cozy-log-item" style={{ borderLeft: '3px solid #3b7a67' }}>
+                        <div className="cozy-log-top">
+                          <span className="cozy-time-tag">{session.createdAt}</span>
+                          <span className="cozy-round-tag" style={{ background: '#dcece2', color: '#2f6f5e' }}>
+                            Đã thống nhất
+                          </span>
+                        </div>
+                        <div className="cozy-log-body" style={{ fontWeight: 700 }}>
+                          {session.title}
+                        </div>
+                        {session.consensusReport && (
+                          <button
+                            type="button"
+                            className="cozy-mini-report-btn"
+                            onClick={() => onOpenReportModal(session.consensusReport!)}
+                          >
+                            <FileText size={12} />
+                            <span>Xem Báo Cáo</span>
+                            <ChevronRight size={12} />
+                          </button>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* === 2. CỤM TRÊN PHẢI: PILLS TÀI NGUYÊN & NÚT CÔNG CỤ === */}
+      <div className="cozy-top-right">
+        <div className="cozy-top-right-bar">
+          <button
+            type="button"
+            className="cozy-resource-pill"
+            onClick={onOpenApiKeyModal}
+            title="Cấu hình 3 Gemini API Key độc lập"
+          >
+            <Key size={15} color="#d97706" />
+            <span>3 Gemini Keys</span>
+          </button>
+
+          <button
+            type="button"
+            className="cozy-resource-pill"
+            onClick={() => {
+              if (activeDebateSession?.consensusReport) {
+                onOpenReportModal(activeDebateSession.consensusReport);
+              } else {
+                setActiveTab('history');
+                setIsLeftPanelCollapsed(false);
+              }
+            }}
+            title="Xem Báo cáo / Lịch sử phiên họp"
+          >
+            <FileText size={15} color="#3b7a67" />
+            <span>{pastSessions.length} Báo cáo</span>
+          </button>
+
+          <button
+            type="button"
+            className="cozy-icon-square-btn"
+            onClick={onSimulateBackendEvent}
+            title="Thảo luận nhanh giữa 3 Giám Đốc"
+          >
+            <Sparkles size={16} color="#b84a39" />
+          </button>
+
+          <button
+            type="button"
+            className={`cozy-icon-square-btn ${showAmbientFeed ? 'active' : ''}`}
+            onClick={() => setShowAmbientFeed((prev) => !prev)}
+            title="Bật/Tắt hộp thoại đời thường"
+          >
+            <MessageSquare size={16} color="#3b7a67" />
+          </button>
+
+          <button
+            type="button"
+            className="cozy-icon-square-btn"
+            onClick={onOpenApiKeyModal}
+            title="Cài đặt API Keys"
+          >
+            <Settings size={16} color="#5c4a38" />
+          </button>
+        </div>
+
+        {/* Thanh Zoom +, -, Reset góc nhìn bên cạnh phải */}
+        <div className="cozy-zoom-stack">
+          <button
+            type="button"
+            className="cozy-icon-square-btn"
+            onClick={() => onCameraCommand?.('in')}
+            title="Phóng to"
+          >
+            <Plus size={16} color="#5c4a38" />
+          </button>
+          <button
+            type="button"
+            className="cozy-icon-square-btn"
+            onClick={() => onCameraCommand?.('out')}
+            title="Thu nhỏ"
+          >
+            <Minus size={16} color="#5c4a38" />
+          </button>
+          <button
+            type="button"
+            className="cozy-icon-square-btn"
+            onClick={() => onCameraCommand?.('reset')}
+            title="Đặt lại góc nhìn Isometric"
+          >
+            <Maximize2 size={15} color="#5c4a38" />
+          </button>
+        </div>
+      </div>
+
+      {/* Hộp thoại đời thường tùy chọn (khi bấm icon chat góc trên phải) */}
+      {showAmbientFeed && (
+        <aside className="cozy-card cozy-ambient-popup">
+          <div className="cozy-card-header-row">
+            <span className="cozy-card-heading">💬 Tiếng nói văn phòng</span>
+            <button
+              type="button"
+              className="cozy-link-btn"
+              onClick={() => setShowAmbientFeed(false)}
+            >
+              Đóng
+            </button>
+          </div>
+          <div className="cozy-feed-scroll" style={{ maxHeight: '180px' }}>
+            {dialogueLogs
+              .filter((l) => l.category !== 'work')
+              .slice(-12)
+              .reverse()
+              .map((log) => (
+                <div key={log.id} className="cozy-ambient-line">
+                  <span style={{ color: log.senderColor, fontWeight: 700 }}>
+                    {log.icon} {log.senderName}:
+                  </span>{' '}
+                  <span>{log.message}</span>
+                </div>
+              ))}
+          </div>
+        </aside>
+      )}
+
+      {/* === 3. ĐÁY GIỮA: THANH DOCK COZY === */}
+      <nav className="cozy-dock">
+        <button type="button" className="cozy-dock-item" onClick={onTeamPrayer} title="Toàn đội Bái Phật cầu an">
+          <span className="cozy-dock-emoji">🙏</span>
+          <span className="cozy-dock-label">Bái Phật</span>
+        </button>
+        <button type="button" className="cozy-dock-item" onClick={onTeamChristianPrayer} title="Toàn đội Cầu nguyện Chúa">
+          <span className="cozy-dock-emoji">✝️</span>
+          <span className="cozy-dock-label">Cầu Chúa</span>
+        </button>
+        <button type="button" className="cozy-dock-item" onClick={onCastBuddhaMiracle} title="Phật phóng tràng hạt">
+          <span className="cozy-dock-emoji">📿</span>
+          <span className="cozy-dock-label">Phóng Hạt</span>
+        </button>
+        <button type="button" className="cozy-dock-item" onClick={onCastChristianMiracle} title="Chúa ban Đinh Thánh">
+          <span className="cozy-dock-emoji">🔨</span>
+          <span className="cozy-dock-label">Ban Đinh</span>
+        </button>
+        <button type="button" className="cozy-dock-item" onClick={onPetCat} title="Vuốt ve mèo GitCat">
+          <span className="cozy-dock-emoji">🐱</span>
+          <span className="cozy-dock-label">GitCat</span>
+        </button>
+      </nav>
+
+      {/* === 4. GÓC DƯỚI PHẢI: THẺ NHẬP ĐỀ BÀI & NÚT CTA TERRACOTTA === */}
+      <div className="cozy-bottom-right">
+        <form className="cozy-card cozy-action-card" onSubmit={handleStartDebateSubmit}>
+          <div className="cozy-card-header-row">
+            <span className="cozy-action-kicker">
+              {isDebating ? `Đang họp Vòng ${currentRound}/3` : 'Đề bài chiến lược F&B'}
+            </span>
+            {activeDebateSession?.consensusReport && !isDebating && (
+              <button
+                type="button"
+                className="cozy-link-btn"
+                onClick={() => onOpenReportModal(activeDebateSession.consensusReport!)}
+              >
+                Xem Báo Cáo
+              </button>
+            )}
+          </div>
+
+          <div className="cozy-input-box">
+            <Search size={14} color="#8c7a66" style={{ flexShrink: 0 }} />
+            <input
+              type="text"
+              className="cozy-strategic-input"
+              placeholder="VD: Triển khai Camera AI đếm đĩa Kichi..."
+              value={inputProblem}
+              onChange={(e) => setInputProblem(e.target.value)}
+              disabled={isDebating}
+            />
+          </div>
+
           <button
             type="submit"
-            className="strategic-submit-btn"
+            className="cozy-terracotta-btn"
             disabled={isDebating || !inputProblem.trim()}
           >
             {isDebating ? (
               <>
-                <Flame size={14} className="animate-spin" color="#fef08a" />
+                <Flame size={15} className="animate-spin" />
                 <span>Đang Tranh Luận...</span>
               </>
             ) : (
               <>
-                <Send size={13} />
+                <Send size={14} />
                 <span>Họp Ban Giám Đốc</span>
               </>
             )}
           </button>
         </form>
 
-        {/* Cấu hình Keys & Báo Cáo */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {activeDebateSession?.consensusReport && (
-            <button
-              className="strategic-submit-btn"
-              style={{
-                background: 'linear-gradient(135deg, #10b981, #059669)',
-                boxShadow: '0 0 12px rgba(16, 185, 129, 0.4)'
-              }}
-              onClick={() => onOpenReportModal(activeDebateSession.consensusReport!)}
-              title="Xem Báo Cáo Thống Nhất Chiến Lược của phiên họp hiện tại"
-            >
-              <FileText size={14} />
-              <span>Xem Báo Cáo</span>
-            </button>
-          )}
-
-          <button
-            className="api-key-config-btn"
-            onClick={onOpenApiKeyModal}
-            title="Cấu hình 3 Gemini API Key độc lập cho COO Bác Nam, CFO Bác Thắng, CRO Bác Hoàng"
-          >
-            <Key size={14} color="#38bdf8" />
-            <span>3 Gemini Keys</span>
-          </button>
+        <div className="cozy-bottom-status-pill">
+          <span>1x</span>
+          <span>•</span>
+          <span>Click sàn để di chuyển • Nhấp GitCat vuốt ve</span>
         </div>
-      </header>
-
-      {/* Vùng giữa: Sidebar bên trái (Nhật ký Chat & Lịch sử phiên họp) */}
-      <div className="hud-middle-layout">
-        <aside className="hud-sidebar" style={{ width: '380px' }}>
-          {/* Header Hội Đồng Lãnh Đạo */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <div className="hud-panel-title">
-              <Sparkles size={16} color="#38bdf8" />
-              <span>BAN GIÁM ĐỐC C-SUITE (3 GIÁM ĐỐC)</span>
-            </div>
-
-            {/* Quick Director Selector Badges */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '6px' }}>
-              {agents.map((agent) => {
-                const isSelected = agent.id === selectedAgentId;
-                return (
-                  <div
-                    key={agent.id}
-                    onClick={() => onSelectAgent(agent.id)}
-                    style={{
-                      background: isSelected ? 'rgba(30, 41, 59, 0.95)' : 'rgba(15, 23, 42, 0.6)',
-                      border: `1.5px solid ${isSelected ? agent.color : 'rgba(255, 255, 255, 0.08)'}`,
-                      borderRadius: '8px',
-                      padding: '6px 8px',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      gap: '2px',
-                      transition: 'all 0.15s ease'
-                    }}
-                    title={`${agent.role} (Nhấp để chọn trong 3D)`}
-                  >
-                    <span style={{ fontSize: '15px' }}>{agent.thoughtIcon}</span>
-                    <span style={{ fontSize: '11px', fontWeight: 800, color: agent.color }}>
-                      {agent.codename || agent.name}
-                    </span>
-                    <span style={{ fontSize: '9px', color: '#94a3b8' }}>
-                      {agent.id === 'agent_coo' ? 'COO Vận Hành' : agent.id === 'agent_cfo' ? 'CFO Tài Chính' : 'CRO Rủi Ro'}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Tabs: Tranh Luận Trực Tiếp vs Lịch Sử Phiên Họp */}
-            <div className="hud-tab-header">
-              <button
-                className={`hud-tab-btn ${activeTab === 'live' ? 'active' : ''}`}
-                onClick={() => setActiveTab('live')}
-              >
-                <MessageSquare size={13} />
-                <span>Tranh Luận Trực Tiếp</span>
-              </button>
-              <button
-                className={`hud-tab-btn ${activeTab === 'history' ? 'active' : ''}`}
-                onClick={() => setActiveTab('history')}
-              >
-                <History size={13} />
-                <span>Lịch Sử ({pastSessions.length})</span>
-              </button>
-            </div>
-          </div>
-
-          {/* TAB 1: TRANH LUẬN TRỰC TIẾP (ƯU TIÊN MỚI NHẤT LÊN TRƯỚC, CHỈ HIỆN CÔNG VIỆC) */}
-          {activeTab === 'live' && (
-            <div className="hud-work-debate-list">
-              {isDebating && (
-                <div
-                  style={{
-                    background: 'linear-gradient(135deg, rgba(2, 132, 199, 0.25), rgba(37, 99, 235, 0.25))',
-                    border: '1px solid #38bdf8',
-                    borderRadius: '8px',
-                    padding: '8px 10px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    animation: 'pulse 1.8s infinite'
-                  }}
-                >
-                  <Flame size={16} color="#38bdf8" />
-                  <div style={{ fontSize: '11px', color: '#e0f2fe', fontWeight: 700 }}>
-                    Đang họp & phản biện Vòng {activeDebateSession?.currentRound || 1}/3...
-                    <br />
-                    <span style={{ fontSize: '10px', color: '#93c5fd', fontWeight: 400 }}>
-                      Cả 3 Giám Đốc đang tranh luận kịch liệt tại bàn họp
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {workDebateLogs.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '30px 10px', color: '#64748b', fontSize: '11.5px' }}>
-                  <HelpCircle size={24} style={{ margin: '0 auto 8px', opacity: 0.6 }} />
-                  Chưa có phiên tranh luận nào.
-                  <br />
-                  Nhập vấn đề chiến lược F&B & XNK ở thanh trên để Ban Giám Đốc họp bàn phản biện!
-                </div>
-              ) : (
-                workDebateLogs.map((log) => (
-                  <div
-                    key={log.id}
-                    className="hud-work-debate-card"
-                    style={{ borderLeft: `3px solid ${log.senderColor}` }}
-                  >
-                    {/* Header Card */}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span style={{ fontSize: '14px' }}>{log.icon}</span>
-                        <span style={{ fontSize: '12px', fontWeight: 800, color: log.senderColor }}>
-                          {log.senderName}
-                        </span>
-                      </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        {log.round && (
-                          <span
-                            className="badge-round"
-                            style={{
-                              backgroundColor: `${log.senderColor}22`,
-                              color: log.senderColor,
-                              border: `1px solid ${log.senderColor}55`
-                            }}
-                          >
-                            Vòng {log.round}
-                          </span>
-                        )}
-                        <span style={{ fontSize: '9.5px', fontFamily: 'var(--font-mono)', color: '#64748b' }}>
-                          {log.timestamp}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Message Body */}
-                    <div style={{ fontSize: '11.5px', color: '#e2e8f0', lineHeight: 1.5 }}>
-                      {log.message}
-                    </div>
-
-                    {/* Citations & Predictions Badges */}
-                    {(log.citations && log.citations.length > 0) || (log.predictions && log.predictions.length > 0) ? (
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '2px' }}>
-                        {log.citations && log.citations.length > 0 && (
-                          <span className="badge-citation-tag" title={log.citations.join(' | ')}>
-                            <Search size={10} />
-                            <span>{log.citations.length} Dẫn Chứng Thực Tế</span>
-                          </span>
-                        )}
-                        {log.predictions && log.predictions.length > 0 && (
-                          <span className="badge-prediction-tag" title={log.predictions.join(' | ')}>
-                            <Sparkles size={10} />
-                            <span>{log.predictions.length} Dự Báo 40 Năm</span>
-                          </span>
-                        )}
-                      </div>
-                    ) : null}
-                  </div>
-                ))
-              )}
-            </div>
-          )}
-
-          {/* TAB 2: LỊCH SỬ PHIÊN HỌP (LƯU TRONG LOCALSTORAGE) */}
-          {activeTab === 'history' && (
-            <div className="hud-work-debate-list">
-              {pastSessions.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '30px 10px', color: '#64748b', fontSize: '11.5px' }}>
-                  <History size={24} style={{ margin: '0 auto 8px', opacity: 0.6 }} />
-                  Chưa có lịch sử phiên họp nào được lưu.
-                </div>
-              ) : (
-                pastSessions.map((session) => (
-                  <div
-                    key={session.id}
-                    className="hud-work-debate-card"
-                    style={{ borderLeft: '3px solid #10b981' }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontSize: '10px', color: '#34d399', fontWeight: 700 }}>
-                        {session.createdAt}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: '9.5px',
-                          padding: '1px 6px',
-                          borderRadius: '4px',
-                          background: 'rgba(16, 185, 129, 0.2)',
-                          color: '#6ee7b7'
-                        }}
-                      >
-                        Đã Thống Nhất
-                      </span>
-                    </div>
-
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#f8fafc', lineHeight: 1.4 }}>
-                      {session.title}
-                    </div>
-
-                    {session.consensusReport && (
-                      <div
-                        style={{
-                          fontSize: '11px',
-                          color: '#fbbf24',
-                          fontWeight: 600,
-                          background: 'rgba(245, 158, 11, 0.1)',
-                          padding: '4px 6px',
-                          borderRadius: '4px'
-                        }}
-                      >
-                        Quyết định: {session.consensusReport.finalDecision}
-                      </div>
-                    )}
-
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '4px' }}>
-                      <button
-                        className="btn-secondary"
-                        style={{ padding: '4px 8px', fontSize: '10.5px' }}
-                        onClick={() => {
-                          if (session.consensusReport) {
-                            onOpenReportModal(session.consensusReport);
-                          }
-                        }}
-                      >
-                        <FileText size={12} />
-                        <span>Xem Báo Cáo</span>
-                        <ChevronRight size={12} />
-                      </button>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          )}
-        </aside>
-
-        {/* Khung chat phụ bên phải: Tiếng Nói Văn Phòng (Tùy chọn mở để xem tin tức, meme, dâng hương) */}
-        {showAmbientFeed && (
-          <aside className="hud-dialogue-box">
-            <div className="hud-dialogue-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <MessageSquare size={14} color="#f59e0b" />
-                <span className="hud-dialogue-title">TIẾNG NÓI ĐỜI THƯỜNG (AMBIENT)</span>
-              </div>
-              <button
-                className="hud-dialogue-toggle"
-                onClick={() => setShowAmbientFeed(false)}
-                title="Đóng hộp thoại"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="hud-dialogue-messages">
-              {dialogueLogs
-                .filter((l) => l.category !== 'work')
-                .slice(-15)
-                .map((log) => (
-                  <div key={log.id} className="hud-dialogue-item">
-                    <span className="hud-dialogue-time">{log.timestamp}</span>
-                    <span className="hud-dialogue-sender" style={{ color: log.senderColor }}>
-                      {log.icon} {log.senderName}:
-                    </span>
-                    <span className="hud-dialogue-text">{log.message}</span>
-                  </div>
-                ))}
-            </div>
-          </aside>
-        )}
       </div>
-
-      {/* 4. Thanh điều khiển phía dưới đáy (Footer) */}
-      <footer className="hud-footer">
-        <div className="hud-tip">
-          <Compass size={16} color="#38bdf8" />
-          <span>
-            <strong>Hướng dẫn:</strong> Nhập bài toán ở thanh trên để 3 Giám Đốc họp tranh luận. Click vào sàn để di chuyển, click <strong>GitCat 🐱</strong> để vuốt ve!
-          </span>
-        </div>
-
-        <div className="hud-actions">
-          {/* Nút bật tắt feed chuyện phiếm */}
-          <button
-            className="hud-action-btn cat"
-            onClick={() => setShowAmbientFeed((prev) => !prev)}
-            title="Bật/tắt hộp thoại chuyện phiếm & đời thường"
-          >
-            <MessageSquare size={14} />
-            <span>{showAmbientFeed ? 'Ẩn Thoại Phụ' : 'Hiện Thoại Phụ'}</span>
-          </button>
-
-          {/* Nút Toàn Đội Bái Phật */}
-          <button
-            className="hud-action-btn shrine"
-            onClick={onTeamPrayer}
-            title="Ban Giám Đốc dâng hương bái Phật cầu an lạc, 0% rủi ro!"
-            style={{
-              background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(217, 119, 6, 0.35))',
-              border: '1.5px solid #fbbf24',
-              color: '#fef08a'
-            }}
-          >
-            <span>🙏</span>
-            <span>Bái Phật Cầu An</span>
-          </button>
-
-          {/* Nút Cầu Nguyện Chúa */}
-          <button
-            className="hud-action-btn shrine"
-            onClick={onTeamChristianPrayer}
-            title="Ban Giám Đốc cầu nguyện trước Thánh Giá Chúa!"
-            style={{
-              background: 'linear-gradient(135deg, rgba(253, 224, 71, 0.25), rgba(202, 138, 4, 0.35))',
-              border: '1.5px solid #fde047',
-              color: '#fef08a'
-            }}
-          >
-            <span>✝️</span>
-            <span>Cầu Nguyện Chúa</span>
-          </button>
-
-          {/* Nút Phật Phóng Tràng Hạt */}
-          <button
-            className="hud-action-btn shrine"
-            onClick={onCastBuddhaMiracle}
-            title="Đức Phật phóng chuỗi tràng hạt bồ đề qua phòng họp!"
-            style={{
-              background: 'linear-gradient(135deg, rgba(234, 88, 12, 0.3), rgba(180, 83, 9, 0.4))',
-              border: '1.5px solid #f97316',
-              color: '#fdba74'
-            }}
-          >
-            <span>📿</span>
-            <span>Phật Phóng Hạt</span>
-          </button>
-
-          {/* Nút Chúa Ban Đinh */}
-          <button
-            className="hud-action-btn shrine"
-            onClick={onCastChristianMiracle}
-            title="Thánh Giá ban Đinh Thánh qua phòng họp!"
-            style={{
-              background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.3), rgba(161, 98, 7, 0.4))',
-              border: '1.5px solid #fbbf24',
-              color: '#fef08a'
-            }}
-          >
-            <span>🔨</span>
-            <span>Chúa Ban Đinh</span>
-          </button>
-
-          {/* Nút vuốt ve GitCat */}
-          <button
-            className="hud-action-btn cat"
-            onClick={onPetCat}
-            title="Tương tác với chú mèo văn phòng GitCat"
-          >
-            <Heart size={15} color="#ea580c" />
-            <span>GitCat 🐱</span>
-          </button>
-
-          {/* Nút giả lập sự kiện trao đổi */}
-          <button
-            className="hud-action-btn primary"
-            onClick={onSimulateBackendEvent}
-            title="Mô phỏng trao đổi công việc nhanh giữa 3 Giám Đốc"
-          >
-            <Sparkles size={15} />
-            <span>Thảo Luận Nhanh</span>
-          </button>
-        </div>
-      </footer>
     </div>
   );
 }
