@@ -18,7 +18,8 @@ import {
   ExecutiveRole,
   DebateMessage,
   ConsensusReport,
-  DebateSession
+  DebateSession,
+  AttachmentItem
 } from '../types/executive';
 import {
   EXECUTIVE_DIRECTORS,
@@ -388,18 +389,6 @@ export function useAgentStore() {
   const setAgentTarget = useCallback(
     (id: string, target: [number, number, number]) => {
       const floorTarget: [number, number, number] = [target[0], 0, target[2]];
-      const targetAgent = agentsRef.current.find((a) => a.id === id);
-
-      if (targetAgent) {
-        addDialogue(
-          targetAgent.codename || targetAgent.name,
-          targetAgent.color,
-          `Đang bước tới sàn [${target[0].toFixed(1)}, ${target[2].toFixed(1)}]`,
-          '🏃',
-          targetAgent.id,
-          'casual'
-        );
-      }
 
       setAgents((prev) =>
         prev.map((agent) => {
@@ -737,8 +726,8 @@ export function useAgentStore() {
    * 4. Tự động bật Modal Popup và lưu trữ vào localStorage.
    */
   const startExecutiveDebate = useCallback(
-    async (problem: string) => {
-      if (isDebatingRef.current || !problem.trim()) return;
+    async (problem: string, attachments: AttachmentItem[] = []) => {
+      if (isDebatingRef.current || (!problem.trim() && attachments.length === 0)) return;
 
       setIsDebating(true);
       isDebatingRef.current = true;
@@ -847,7 +836,7 @@ export function useAgentStore() {
 
         for (const role of directorsOrder) {
           const directorConfig = EXECUTIVE_DIRECTORS[role];
-          const result = await runDirectorTurn(role, problem, round, sessionMessages);
+          const result = await runDirectorTurn(role, problem, round, sessionMessages, attachments);
 
           const debateMsg: DebateMessage = {
             id: `msg_${Date.now()}_${Math.random()}`,
@@ -885,7 +874,7 @@ export function useAgentStore() {
       }
 
       // Tổng hợp Báo Cáo Thống Nhất Chiến Lược
-      const report = await compileConsensusReport(problem, sessionMessages);
+      const report = await compileConsensusReport(problem, sessionMessages, attachments);
       const completedSession: DebateSession = {
         ...currentSession,
         status: 'completed',

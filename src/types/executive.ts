@@ -25,6 +25,18 @@ export interface ExecutiveKeyConfig {
   cooKey: string; // Key cho Đại Lớn
   cfoKey: string; // Key cho Đại Vừa
   croKey: string; // Key cho Đại Nhỏ
+  modelId?: string; // Model Gemini ưu tiên (mặc định: gemini-2.5-pro)
+}
+
+export interface AttachmentItem {
+  id: string;
+  name: string;
+  mimeType: string;
+  size: number;
+  kind: 'image' | 'pdf' | 'text';
+  base64Data?: string; // Dùng cho image / pdf inlineData
+  textContent?: string; // Dùng cho file code / text / csv / json / md
+  previewUrl?: string; // Data URL xem trước ảnh
 }
 
 export interface DebateMessage {
@@ -58,6 +70,7 @@ export interface AgentRebuttalItem {
 export interface ConsensusReport {
   id: string;
   problem: string; // 1. Đề bài là gì
+  attachments?: { name: string; mimeType: string; size: number }[]; // Tệp/ảnh đính kèm
   agentAnalyses: AgentAnalysisSummary[]; // 2. Nội dung phân tích giữa 3 người
   rebuttalsAndSupplements: AgentRebuttalItem[]; // 3. Phản biện / Đồng ý thuộc về Agent nào & Hướng bổ sung
   finalConclusion: string; // 4. Kết luận cuối cùng

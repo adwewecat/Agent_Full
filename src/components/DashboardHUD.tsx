@@ -9,9 +9,9 @@
  * - Góc dưới phải: Thẻ nhập Đề bài Chiến lược & nút CTA Terracotta "Họp Ban Giám Đốc".
  */
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { AgentData, DialogueLog } from '../types/agent';
-import { DebateSession, ConsensusReport } from '../types/executive';
+import { DebateSession, ConsensusReport, AttachmentItem } from '../types/executive';
 import {
   MessageSquare,
   Sparkles,
@@ -26,7 +26,9 @@ import {
   Minus,
   Maximize2,
   Settings,
-  ChevronRight
+  ChevronRight,
+  Paperclip,
+  X
 } from 'lucide-react';
 
 interface DashboardHUDProps {
@@ -37,7 +39,7 @@ interface DashboardHUDProps {
   activeDebateSession: DebateSession | null;
   pastSessions: DebateSession[];
   onSelectAgent: (id: string) => void;
-  onStartDebate: (problem: string) => void;
+  onStartDebate: (problem: string, attachments?: AttachmentItem[]) => void;
   onOpenApiKeyModal: () => void;
   onOpenReportModal: (report: ConsensusReport) => void;
   onSimulateBackendEvent: () => void;
@@ -70,6 +72,8 @@ export function DashboardHUD({
 }: DashboardHUDProps) {
   const [activeTab, setActiveTab] = useState<'live' | 'history'>('live');
   const [inputProblem, setInputProblem] = useState('');
+  const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [showAmbientFeed, setShowAmbientFeed] = useState(false);
   const [isLeftPanelCollapsed, setIsLeftPanelCollapsed] = useState(false);
 
@@ -82,11 +86,59 @@ export function DashboardHUD({
   const currentRound = activeDebateSession?.currentRound ?? 0;
   const roundProgressPct = isDebating ? Math.max(25, (currentRound / 3) * 100) : activeDebateSession?.consensusReport ? 100 : 15;
 
+  const handleFilesSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    const parsed: AttachmentItem[] = [];
+    for (const file of files) {
+      const id = `att_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const isImage = file.type.startsWith('image/');
+      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+
+      if (isImage || isPdf) {
+        const dataUrl = await new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.readAsDataURL(file);
+        });
+        const base64Data = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+        parsed.push({
+          id,
+          name: file.name,
+          mimeType: file.type || (isPdf ? 'application/pdf' : 'image/png'),
+          size: file.size,
+          kind: isImage ? 'image' : 'pdf',
+          base64Data,
+          previewUrl: isImage ? dataUrl : undefined
+        });
+      } else {
+        const textContent = await file.text();
+        parsed.push({
+          id,
+          name: file.name,
+          mimeType: file.type || 'text/plain',
+          size: file.size,
+          kind: 'text',
+          textContent
+        });
+      }
+    }
+
+    setAttachments((prev) => [...prev, ...parsed].slice(0, 6));
+    e.target.value = '';
+  };
+
+  const handleRemoveAttachment = (id: string) => {
+    setAttachments((prev) => prev.filter((a) => a.id !== id));
+  };
+
   const handleStartDebateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputProblem.trim() || isDebating) return;
-    onStartDebate(inputProblem.trim());
+    if ((!inputProblem.trim() && attachments.length === 0) || isDebating) return;
+    onStartDebate(inputProblem.trim() || 'Phân tích tệp/hình ảnh đính kèm', attachments);
     setInputProblem('');
+    setAttachments([]);
     setActiveTab('live');
     setIsLeftPanelCollapsed(false);
   };
@@ -423,12 +475,52 @@ export function DashboardHUD({
               onChange={(e) => setInputProblem(e.target.value)}
               disabled={isDebating}
             />
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              accept="image/*,.pdf,.txt,.md,.csv,.json,.ts,.tsx,.js,.jsx,.py,.html,.css,.yml,.yaml,.xml"
+              style={{ display: 'none' }}
+              onChange={handleFilesSelected}
+            />
+            <button
+              type="button"
+              className="cozy-attach-btn"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isDebating}
+              title="Đính kèm hình ảnh hoặc file (code, PDF, tài liệu...)"
+            >
+              <Paperclip size={15} />
+            </button>
           </div>
+
+          {attachments.length > 0 && (
+            <div className="cozy-attachments-row">
+              {attachments.map((att) => (
+                <div key={att.id} className="cozy-attachment-chip" title={att.name}>
+                  {att.previewUrl ? (
+                    <img src={att.previewUrl} alt={att.name} className="cozy-attachment-thumb" />
+                  ) : (
+                    <FileText size={12} color="#3b7a67" />
+                  )}
+                  <span className="cozy-attachment-name">{att.name}</span>
+                  <button
+                    type="button"
+                    className="cozy-attachment-remove"
+                    onClick={() => handleRemoveAttachment(att.id)}
+                    title="Gỡ tệp"
+                  >
+                    <X size={11} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
 
           <button
             type="submit"
             className="cozy-terracotta-btn"
-            disabled={isDebating || !inputProblem.trim()}
+            disabled={isDebating || (!inputProblem.trim() && attachments.length === 0)}
           >
             {isDebating ? (
               <>

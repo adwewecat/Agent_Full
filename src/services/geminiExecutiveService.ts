@@ -18,11 +18,20 @@ import {
   ConsensusReport,
   DebateSession,
   AgentAnalysisSummary,
-  AgentRebuttalItem
+  AgentRebuttalItem,
+  AttachmentItem
 } from '../types/executive';
 
 const KEYS_STORAGE_KEY = 'executive_gemini_keys';
 const SESSIONS_STORAGE_KEY = 'executive_debate_sessions';
+export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-pro';
+
+export const GEMINI_MODEL_PRESETS = [
+  { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro (Siêu trí tuệ • Suy luận sâu)' },
+  { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Nhanh • Đa phương thức)' },
+  { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash (Thế hệ mới • VIP)' },
+  { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash (Tiêu chuẩn)' }
+];
 
 export const EXECUTIVE_DIRECTORS: Record<ExecutiveRole, ExecutiveConfig> = {
   STRATEGIST_40Y: {
@@ -104,11 +113,19 @@ QUY TẮC BẮT BUỘC:
 export function loadApiKeys(): ExecutiveKeyConfig {
   try {
     const raw = localStorage.getItem(KEYS_STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        cooKey: parsed.cooKey || '',
+        cfoKey: parsed.cfoKey || '',
+        croKey: parsed.croKey || '',
+        modelId: parsed.modelId || DEFAULT_GEMINI_MODEL
+      };
+    }
   } catch {
     // Ignore error
   }
-  return { cooKey: '', cfoKey: '', croKey: '' };
+  return { cooKey: '', cfoKey: '', croKey: '', modelId: DEFAULT_GEMINI_MODEL };
 }
 
 /**
@@ -151,52 +168,75 @@ export function parseCitationsAndPredictions(text: string): {
 }
 
 /**
- * Gọi Google Gemini REST API trực tiếp từ trình duyệt (bật Google Search Grounding)
+ * Gọi Google Gemini REST API trực tiếp từ trình duyệt (hỗ trợ Multimodal: Ảnh, PDF, File text/code + Google Search Grounding)
+ * Tự động fallback qua các model khả dụng nếu model VIP chưa mở trên key hiện tại.
  */
 async function callGeminiApi(
   apiKey: string,
   systemPrompt: string,
-  userPrompt: string
+  userPrompt: string,
+  attachments: AttachmentItem[] = [],
+  preferredModel: string = DEFAULT_GEMINI_MODEL
 ): Promise<string> {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey.trim()}`;
+  const parts: Array<{ text?: string; inlineData?: { mimeType: string; data: string } }> = [];
+
+  // Đính kèm ảnh / PDF dạng inlineData theo chuẩn Gemini REST API
+  let textAttachmentsBlock = '';
+  for (const att of attachments) {
+    if ((att.kind === 'image' || att.kind === 'pdf') && att.base64Data) {
+      parts.push({
+        inlineData: {
+          mimeType: att.mimeType,
+          data: att.base64Data
+        }
+      });
+    } else if (att.kind === 'text' && att.textContent) {
+      textAttachmentsBlock += `\n\n--- [NỘI DUNG FILE ĐÍNH KÈM: ${att.name}] ---\n${att.textContent.slice(0, 24000)}\n--- [HẾT FILE ${att.name}] ---`;
+    }
+  }
+
+  parts.push({
+    text: `${systemPrompt}\n\n---\nYÊU CẦU TRANH LUẬN:\n${userPrompt}${textAttachmentsBlock}`
+  });
 
   const payload = {
-    contents: [
-      {
-        role: 'user',
-        parts: [
-          {
-            text: `${systemPrompt}\n\n---\nYÊU CẦU TRANH LUẬN:\n${userPrompt}`
-          }
-        ]
-      }
-    ],
-    tools: [
-      {
-        google_search: {}
-      }
-    ],
+    contents: [{ role: 'user', parts }],
+    tools: [{ google_search: {} }],
     generationConfig: {
       temperature: 0.7,
-      maxOutputTokens: 900
+      maxOutputTokens: 1400
     }
   };
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  });
+  const candidates = Array.from(
+    new Set([preferredModel.trim() || DEFAULT_GEMINI_MODEL, 'gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-2.0-flash'])
+  );
 
-  if (!response.ok) {
+  let lastError: Error | null = null;
+  for (const model of candidates) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${apiKey.trim()}`;
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      const candidate = data?.candidates?.[0];
+      const textPart = candidate?.content?.parts?.map((p: { text?: string }) => p.text || '').join('\n') || '';
+      return textPart;
+    }
+
     const errText = await response.text();
-    throw new Error(`Gemini API Error (${response.status}): ${errText}`);
+    lastError = new Error(`Gemini API Error (${model} -> ${response.status}): ${errText}`);
+    // Nếu lỗi do model không tồn tại (404) hoặc chưa hỗ trợ trên key (400), thử model tiếp theo
+    if (response.status !== 404 && response.status !== 400) {
+      throw lastError;
+    }
   }
 
-  const data = await response.json();
-  const candidate = data?.candidates?.[0];
-  const textPart = candidate?.content?.parts?.map((p: { text?: string }) => p.text || '').join('\n') || '';
-  return textPart;
+  throw lastError || new Error('Không thể gọi Gemini API.');
 }
 
 /**
@@ -247,7 +287,8 @@ export async function runDirectorTurn(
   role: ExecutiveRole,
   problem: string,
   round: 1 | 2 | 3,
-  previousMessages: DebateMessage[]
+  previousMessages: DebateMessage[],
+  attachments: AttachmentItem[] = []
 ): Promise<DebateMessage> {
   const director = EXECUTIVE_DIRECTORS[role];
   const keys = loadApiKeys();
@@ -264,6 +305,11 @@ export async function runDirectorTurn(
         previousMessages.map((m) => `- ${m.senderName} (${m.senderRole}) [Vòng ${m.round}]: ${m.text}`).join('\n')
       : '';
 
+  const attachmentNote =
+    attachments.length > 0
+      ? `\nTỆP/HÌNH ẢNH ĐÍNH KÈM (${attachments.length}): ${attachments.map((a) => a.name).join(', ')}. Hãy phân tích kỹ nội dung tệp/ảnh đính kèm nếu liên quan đến yêu cầu làm file hoặc sửa file.`
+      : '';
+
   const roundInstruction =
     round === 1
       ? `VÒNG 1 (PHÂN TÍCH BAN ĐẦU): Hãy phân tích sâu đề bài "${problem}" đúng theo chuyên môn của bạn (bất kể ngành nghề/lĩnh vực nào). Đưa ra nhận định cốt lõi và số liệu dẫn chứng.`
@@ -271,14 +317,20 @@ export async function runDirectorTurn(
       ? `VÒNG 2 (PHẢN BIỆN & BỔ SUNG): Đọc kỹ các ý kiến trước. Hãy chỉ rõ bạn ĐỒNG Ý hay PHẢN BIỆN ý kiến nào của Agent nào, lý do tại sao, và đề xuất HƯỚNG BỔ SUNG cụ thể cho Agent đó.`
       : `VÒNG 3 (TỔNG KẾT & CHỐT ĐIỂM CÒN TREO): Đưa ra kết luận cuối cùng từ góc nhìn của bạn, nêu rõ mặt tích cực, mặt tiêu cực và những điểm nào vẫn CHƯA CHỐT ĐƯỢC giữa 3 Agent.`;
 
-  const fullUserPrompt = `ĐỀ BÀI / YÊU CẦU TỪ NGƯỜI DÙNG: "${problem}"\n${roundInstruction}${prevContext}\n\nYÊU CẦU ĐỊNH DẠNG:
+  const fullUserPrompt = `ĐỀ BÀI / YÊU CẦU TỪ NGƯỜI DÙNG: "${problem}"${attachmentNote}\n${roundInstruction}${prevContext}\n\nYÊU CẦU ĐỊNH DẠNG:
 - Ngắn gọn, sắc sảo (120-200 chữ), bám sát 100% đề bài.
 - Bắt buộc chứa nhãn [DẪN CHỨNG / SỐ LIỆU THỰC TẾ]: ... và [DỰ ĐOÁN / DỰ BÁO CHUYÊN GIA]: ...`;
 
   let rawOutput = '';
   if (apiKey && apiKey.trim().length > 10) {
     try {
-      rawOutput = await callGeminiApi(apiKey, director.systemPrompt, fullUserPrompt);
+      rawOutput = await callGeminiApi(
+        apiKey,
+        director.systemPrompt,
+        fullUserPrompt,
+        attachments,
+        keys.modelId || DEFAULT_GEMINI_MODEL
+      );
     } catch (error) {
       console.warn(`Lỗi gọi Gemini API cho ${director.name}, chuyển sang mô phỏng thông minh:`, error);
       rawOutput = generateSimulatedDebate(role, problem, round);
@@ -314,10 +366,12 @@ export async function runDirectorTurn(
  */
 export async function compileConsensusReport(
   problem: string,
-  messages: DebateMessage[]
+  messages: DebateMessage[],
+  attachments: AttachmentItem[] = []
 ): Promise<ConsensusReport> {
   const keys = loadApiKeys();
   const availableKey = keys.cooKey || keys.cfoKey || keys.croKey;
+  const attachmentMeta = attachments.map((a) => ({ name: a.name, mimeType: a.mimeType, size: a.size }));
 
   const transcript = messages
     .map((m) => `[Vòng ${m.round}] ${m.senderName}: ${m.text}`)
@@ -360,7 +414,9 @@ Hãy trả về DUY NHẤT một JSON hợp lệ (không markdown code block, kh
       const rawJson = await callGeminiApi(
         availableKey,
         'Bạn là bộ tổng hợp phân tích JSON chính xác tuyệt đối bằng tiếng Việt.',
-        synthPrompt
+        synthPrompt,
+        attachments,
+        keys.modelId || DEFAULT_GEMINI_MODEL
       );
       const jsonMatch = rawJson.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
@@ -393,6 +449,7 @@ Hãy trả về DUY NHẤT một JSON hợp lệ (không markdown code block, kh
         return {
           id: `rpt_${Date.now()}`,
           problem,
+          attachments: attachmentMeta.length > 0 ? attachmentMeta : undefined,
           agentAnalyses,
           rebuttalsAndSupplements,
           finalConclusion: parsed.finalConclusion || 'Hội đồng đề xuất triển khai thí điểm có kiểm soát.',
@@ -469,6 +526,7 @@ Hãy trả về DUY NHẤT một JSON hợp lệ (không markdown code block, kh
   return {
     id: `rpt_${Date.now()}`,
     problem,
+    attachments: attachmentMeta.length > 0 ? attachmentMeta : undefined,
     agentAnalyses,
     rebuttalsAndSupplements,
     finalConclusion: `Ba Agent (Đại Lớn, Đại Vừa, Đại Nhỏ) thống nhất triển khai giải pháp cho đề bài "${problem}" theo mô hình thí điểm có kiểm soát (Sandbox): kết hợp tốc độ thực thi của Đại Lớn, kỷ luật ngân sách/pháp lý của Đại Vừa và lớp giám sát dữ liệu Internet/nguồn ẩn liên tục của Đại Nhỏ.`,

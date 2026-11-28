@@ -4,6 +4,16 @@
 
 ## Recent Milestones
 
+- **[2026-11-28] Nâng cấp Model Gemini VIP, Đính kèm Ảnh/File, Bảng Phân Tích Nền Sáng & Tắt Thoại Di Chuyển**
+  - **Done:**
+    - Nâng cấp Gemini model mặc định lên `gemini-2.5-pro` kèm bộ chọn model VIP (`gemini-2.5-pro`, `gemini-2.5-flash`, `gemini-3.8-flash`, `gemini-2.0-flash` hoặc tên model tùy chỉnh) và chuỗi tự động dự phòng trong `ApiKeyModal.tsx` & `geminiExecutiveService.ts`.
+    - Hỗ trợ đính kèm hình ảnh (`png/jpg/webp`), PDF (`inlineData` Base64 theo chuẩn Gemini REST API) và file text/code/csv/json/md để 3 Agent đọc phân tích trực tiếp.
+    - Chuyển toàn bộ bảng phân tích `ExecutiveDebateModal.tsx` và `ApiKeyModal.tsx` sang giao diện nền sáng chữ đậm dễ đọc.
+    - Xóa câu thoại `"Đang bước tới sàn ..."` khi click di chuyển nhân vật trên sàn trong `useAgentStore.ts`.
+    - Xác minh build (`npm.cmd run build` thành công) và kiểm tra qua Playwright MCP (`0` lỗi console).
+  - **Issues Fixed:** Loại bỏ giới hạn model 2.0, tối ưu độ tương phản đọc báo cáo, bỏ spam chat khi di chuyển.
+  - **Next:** Sẵn sàng xử lý tác vụ phân tích ảnh/tệp/code đa ngành.
+
 - **[2026-11-28] Hội Đồng 3 Agent Đa Ngành (Đại Lớn, Đại Vừa, Đại Nhỏ) & Bảng Phân Tích 4 Phần**
   - **Done:**
     - Chuyển đổi sang phân tích **mọi ngành nghề & mọi yêu cầu** (bỏ giới hạn chỉ F&B/XNK).
