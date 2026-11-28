@@ -90,7 +90,7 @@ export function ApiKeyModal({ isOpen, onClose }: ApiKeyModalProps) {
         <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div className="modal-info-box">
             <Sparkles size={16} color="#d97706" style={{ flexShrink: 0, marginTop: '2px' }} />
-            <div style={{ fontSize: '12px', lineHeight: 1.5, color: '#334155' }}>
+            <div style={{ fontSize: '13.5px', lineHeight: 1.55, color: '#334155' }}>
               <strong>Hỗ trợ Model Siêu Trí Tuệ &amp; Đính Kèm Ảnh/File:</strong> Hệ thống mặc định chạy{' '}
               <code>gemini-2.5-pro</code> (có chuỗi tự động dự phòng nếu key chưa mở model mới) và tích hợp{' '}
               <strong>Google Search Grounding</strong>. Bạn có thể chọn nhanh hoặc nhập bất kỳ tên model VIP nào bên dưới.
@@ -117,9 +117,9 @@ export function ApiKeyModal({ isOpen, onClose }: ApiKeyModalProps) {
                     type="button"
                     onClick={() => setKeys({ ...keys, modelId: preset.id })}
                     style={{
-                      padding: '5px 10px',
+                      padding: '6px 11px',
                       borderRadius: '8px',
-                      fontSize: '11px',
+                      fontSize: '12.5px',
                       fontWeight: 700,
                       cursor: 'pointer',
                       border: isSelected ? '1.5px solid #6d28d9' : '1px solid #d5c7b4',

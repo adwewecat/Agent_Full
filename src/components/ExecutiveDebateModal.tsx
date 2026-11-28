@@ -119,13 +119,13 @@ ${report.unresolvedPoints.map((u) => `- ${u}`).join('\n')}
               border: '1.5px solid #bae6fd',
               borderLeft: '5px solid #0284c7',
               borderRadius: '12px',
-              padding: '12px 16px'
+              padding: '14px 18px'
             }}
           >
-            <div style={{ fontSize: '11.5px', color: '#0369a1', fontWeight: 800, textTransform: 'uppercase', marginBottom: '4px' }}>
+            <div style={{ fontSize: '13.5px', color: '#0369a1', fontWeight: 800, textTransform: 'uppercase', marginBottom: '5px' }}>
               1. Đề bài / Yêu cầu đặt ra:
             </div>
-            <div style={{ fontSize: '14.5px', fontWeight: 700, color: '#0f172a', lineHeight: 1.5 }}>
+            <div style={{ fontSize: '16.5px', fontWeight: 700, color: '#0f172a', lineHeight: 1.55 }}>
               "{report.problem}"
             </div>
             {report.attachments && report.attachments.length > 0 && (
@@ -137,16 +137,16 @@ ${report.unresolvedPoints.map((u) => `- ${u}`).join('\n')}
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '5px',
-                      fontSize: '11px',
+                      fontSize: '12.5px',
                       fontWeight: 700,
-                      padding: '3px 9px',
+                      padding: '4px 10px',
                       borderRadius: '8px',
                       background: '#f1f5f9',
                       color: '#334155',
                       border: '1px solid #cbd5e1'
                     }}
                   >
-                    <Paperclip size={11} />
+                    <Paperclip size={12} />
                     <span>{att.name}</span>
                   </span>
                 ))}
@@ -156,7 +156,7 @@ ${report.unresolvedPoints.map((u) => `- ${u}`).join('\n')}
 
           {/* 2. NỘI DUNG PHÂN TÍCH GIỮA 3 NGƯỜI */}
           <section>
-            <h3 style={{ fontSize: '12.5px', fontWeight: 800, color: '#3d2c1e', textTransform: 'uppercase', marginBottom: '8px' }}>
+            <h3 style={{ fontSize: '14.5px', fontWeight: 800, color: '#3d2c1e', textTransform: 'uppercase', marginBottom: '10px' }}>
               2. Nội dung phân tích giữa 3 Agent:
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -168,19 +168,19 @@ ${report.unresolvedPoints.map((u) => `- ${u}`).join('\n')}
                     border: '1px solid #dfd3c0',
                     borderLeft: `5px solid ${item.agentColor}`,
                     borderRadius: '10px',
-                    padding: '12px 14px',
+                    padding: '13px 16px',
                     boxShadow: '0 2px 6px rgba(61, 44, 30, 0.05)'
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '5px' }}>
-                    <span style={{ fontSize: '13.5px', fontWeight: 800, color: item.agentColor }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                    <span style={{ fontSize: '15.5px', fontWeight: 800, color: item.agentColor }}>
                       {item.agentName}
                     </span>
-                    <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 700 }}>
+                    <span style={{ fontSize: '12.5px', color: '#64748b', fontWeight: 700 }}>
                       {item.agentRoleLabel}
                     </span>
                   </div>
-                  <p style={{ fontSize: '12.5px', color: '#1e293b', lineHeight: 1.6 }}>{item.analysis}</p>
+                  <p style={{ fontSize: '14.5px', color: '#1e293b', lineHeight: 1.65 }}>{item.analysis}</p>
                 </div>
               ))}
             </div>
@@ -188,9 +188,9 @@ ${report.unresolvedPoints.map((u) => `- ${u}`).join('\n')}
 
           {/* 3. PHẢN BIỆN / ĐỒNG Ý & HƯỚNG BỔ SUNG */}
           <section>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
-              <MessageSquareWarning size={16} color="#b45309" />
-              <h3 style={{ fontSize: '12.5px', fontWeight: 800, color: '#92400e', textTransform: 'uppercase' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px' }}>
+              <MessageSquareWarning size={18} color="#b45309" />
+              <h3 style={{ fontSize: '14.5px', fontWeight: 800, color: '#92400e', textTransform: 'uppercase' }}>
                 3. Phản biện / Đồng ý thuộc về Agent nào &amp; Hướng bổ sung:
               </h3>
             </div>
@@ -204,18 +204,18 @@ ${report.unresolvedPoints.map((u) => `- ${u}`).join('\n')}
                       background: isRebuttal ? '#fff1f2' : '#f0fdf4',
                       border: `1.5px solid ${isRebuttal ? '#fecdd3' : '#bbf7d0'}`,
                       borderRadius: '10px',
-                      padding: '11px 14px',
+                      padding: '12px 16px',
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: '7px'
+                      gap: '8px'
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                       <span
                         style={{
-                          fontSize: '10.5px',
+                          fontSize: '12px',
                           fontWeight: 800,
-                          padding: '2px 8px',
+                          padding: '3px 9px',
                           borderRadius: '6px',
                           background: isRebuttal ? '#ffe4e6' : '#dcfce7',
                           color: isRebuttal ? '#be123c' : '#15803d',
@@ -224,30 +224,31 @@ ${report.unresolvedPoints.map((u) => `- ${u}`).join('\n')}
                       >
                         {isRebuttal ? 'PHẢN BIỆN' : 'ĐỒNG Ý'}
                       </span>
-                      <span style={{ fontSize: '12.5px', fontWeight: 800, color: '#0f172a' }}>
+                      <span style={{ fontSize: '14.5px', fontWeight: 800, color: '#0f172a' }}>
                         Thuộc về: {item.agentName}
                       </span>
                       {item.targetAgent && (
-                        <span style={{ fontSize: '11.5px', color: '#475569', fontWeight: 600 }}>
+                        <span style={{ fontSize: '13.5px', color: '#475569', fontWeight: 600 }}>
                           (với {item.targetAgent})
                         </span>
                       )}
                     </div>
-                    <div style={{ fontSize: '12.5px', color: '#1e293b', lineHeight: 1.55 }}>{item.point}</div>
+                    <div style={{ fontSize: '14.5px', color: '#1e293b', lineHeight: 1.6 }}>{item.point}</div>
                     <div
                       style={{
                         display: 'flex',
                         alignItems: 'flex-start',
                         gap: '6px',
-                        fontSize: '12px',
+                        fontSize: '14px',
                         color: '#0c4a6e',
                         background: '#e0f2fe',
                         border: '1px solid #bae6fd',
-                        padding: '7px 10px',
-                        borderRadius: '8px'
+                        padding: '8px 12px',
+                        borderRadius: '8px',
+                        lineHeight: 1.55
                       }}
                     >
-                      <ArrowRight size={14} style={{ flexShrink: 0, marginTop: '2px', color: '#0284c7' }} />
+                      <ArrowRight size={16} style={{ flexShrink: 0, marginTop: '3px', color: '#0284c7' }} />
                       <span>
                         <strong>Hướng bổ sung cho {item.agentName}:</strong> {item.supplementDirection}
                       </span>
@@ -264,19 +265,19 @@ ${report.unresolvedPoints.map((u) => `- ${u}`).join('\n')}
               background: '#ffffff',
               border: '2px solid #86efac',
               borderRadius: '12px',
-              padding: '15px 16px',
+              padding: '16px 18px',
               display: 'flex',
               flexDirection: 'column',
               gap: '12px'
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <CheckCircle size={18} color="#15803d" />
-              <h3 style={{ fontSize: '13px', fontWeight: 800, color: '#166534', textTransform: 'uppercase' }}>
+              <CheckCircle size={20} color="#15803d" />
+              <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#166534', textTransform: 'uppercase' }}>
                 4. Kết luận cuối cùng
               </h3>
             </div>
-            <p style={{ fontSize: '13px', color: '#0f172a', lineHeight: 1.6, fontWeight: 600 }}>
+            <p style={{ fontSize: '15px', color: '#0f172a', lineHeight: 1.65, fontWeight: 600 }}>
               {report.finalConclusion}
             </p>
 
@@ -287,18 +288,18 @@ ${report.unresolvedPoints.map((u) => `- ${u}`).join('\n')}
                   background: '#f0fdf4',
                   border: '1px solid #bbf7d0',
                   borderRadius: '10px',
-                  padding: '10px 12px'
+                  padding: '12px 14px'
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-                  <TrendingUp size={15} color="#15803d" />
-                  <h4 style={{ fontSize: '12px', fontWeight: 800, color: '#166534', textTransform: 'uppercase' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
+                  <TrendingUp size={16} color="#15803d" />
+                  <h4 style={{ fontSize: '13.5px', fontWeight: 800, color: '#166534', textTransform: 'uppercase' }}>
                     Mặt tích cực
                   </h4>
                 </div>
-                <ul style={{ paddingLeft: '16px', display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                <ul style={{ paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   {report.positives.map((p, idx) => (
-                    <li key={idx} style={{ fontSize: '12px', color: '#1e293b', lineHeight: 1.5 }}>
+                    <li key={idx} style={{ fontSize: '14px', color: '#1e293b', lineHeight: 1.55 }}>
                       {p}
                     </li>
                   ))}
@@ -310,18 +311,18 @@ ${report.unresolvedPoints.map((u) => `- ${u}`).join('\n')}
                   background: '#fff1f2',
                   border: '1px solid #fecdd3',
                   borderRadius: '10px',
-                  padding: '10px 12px'
+                  padding: '12px 14px'
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-                  <TrendingDown size={15} color="#be123c" />
-                  <h4 style={{ fontSize: '12px', fontWeight: 800, color: '#9f1239', textTransform: 'uppercase' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
+                  <TrendingDown size={16} color="#be123c" />
+                  <h4 style={{ fontSize: '13.5px', fontWeight: 800, color: '#9f1239', textTransform: 'uppercase' }}>
                     Mặt tiêu cực
                   </h4>
                 </div>
-                <ul style={{ paddingLeft: '16px', display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                <ul style={{ paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   {report.negatives.map((n, idx) => (
-                    <li key={idx} style={{ fontSize: '12px', color: '#1e293b', lineHeight: 1.5 }}>
+                    <li key={idx} style={{ fontSize: '14px', color: '#1e293b', lineHeight: 1.55 }}>
                       {n}
                     </li>
                   ))}
@@ -335,23 +336,23 @@ ${report.unresolvedPoints.map((u) => `- ${u}`).join('\n')}
                 background: '#fffbeb',
                 border: '1px solid #fde68a',
                 borderRadius: '10px',
-                padding: '10px 12px'
+                padding: '12px 14px'
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-                <HelpCircle size={15} color="#b45309" />
-                <h4 style={{ fontSize: '12px', fontWeight: 800, color: '#92400e', textTransform: 'uppercase' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
+                <HelpCircle size={16} color="#b45309" />
+                <h4 style={{ fontSize: '13.5px', fontWeight: 800, color: '#92400e', textTransform: 'uppercase' }}>
                   Ý chưa chốt được giữa 3 Agent
                 </h4>
               </div>
               {report.unresolvedPoints.length === 0 ? (
-                <div style={{ fontSize: '12px', color: '#334155' }}>
+                <div style={{ fontSize: '14px', color: '#334155' }}>
                   Không còn điểm bất đồng lớn; 3 Agent đã đồng thuận toàn bộ.
                 </div>
               ) : (
-                <ul style={{ paddingLeft: '16px', display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                <ul style={{ paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   {report.unresolvedPoints.map((u, idx) => (
-                    <li key={idx} style={{ fontSize: '12px', color: '#78350f', lineHeight: 1.5 }}>
+                    <li key={idx} style={{ fontSize: '14px', color: '#78350f', lineHeight: 1.55 }}>
                       {u}
                     </li>
                   ))}

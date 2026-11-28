@@ -4,6 +4,13 @@
 
 ## Recent Milestones
 
+- **[2026-11-28] Tăng kích thước chữ toàn bộ HUD & Bảng Phân Tích cho dễ đọc**
+  - **Done:**
+    - Nâng kích thước chữ toàn bộ hệ thống (`index.css`, `ExecutiveDebateModal.tsx`, `ApiKeyModal.tsx`): tiêu đề HUD 16px, nội dung chat/báo cáo 13.5px–16.5px, nút & input 14px–14.5px, mở rộng chiều ngang thẻ trái (`365px`) và phải (`345px`).
+    - Xác minh build (`npm.cmd run build` thành công) và kiểm tra trực quan qua Playwright MCP (`0` lỗi console).
+  - **Issues Fixed:** Khắc phục chữ nhỏ khó đọc trên màn hình lớn.
+  - **Next:** Tiếp tục vận hành ổn định.
+
 - **[2026-11-28] Nâng cấp Model Gemini VIP, Đính kèm Ảnh/File, Bảng Phân Tích Nền Sáng & Tắt Thoại Di Chuyển**
   - **Done:**
     - Nâng cấp Gemini model mặc định lên `gemini-2.5-pro` kèm bộ chọn model VIP (`gemini-2.5-pro`, `gemini-2.5-flash`, `gemini-3.8-flash`, `gemini-2.0-flash` hoặc tên model tùy chỉnh) và chuỗi tự động dự phòng trong `ApiKeyModal.tsx` & `geminiExecutiveService.ts`.
